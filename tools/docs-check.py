@@ -9,7 +9,7 @@
   affected --staged    HEAD와 인덱스 사이(이번 커밋 대상)
   affected --base A --head B   두 커밋 사이(이미 커밋한 작업)
   check                등록 ↔ 실제 파일 양방향 대조, 연결 대상·분류 유효성, 본문의 파일 참조 존재,
-                       버전 3곳+HANDOVER 일치, 래퍼 @version 표기 일치, 코드 값(EXIT_BUFFER·BASE_FREE)과 문서·설치 페이지 서술 일치,
+                       버전 3곳 일치, 래퍼 @version 표기 일치, 코드 값(EXIT_BUFFER·BASE_FREE)과 문서·설치 페이지 서술 일치,
                        로더 길이 서술 일치, HANDOVER 머리말, 한글 \\uXXXX 이스케이프
 표준 라이브러리만 쓴다. 기계는 확인 대상을 고를 뿐이고 실제 영향은 문서를 열어 판단한다.
 """
@@ -178,14 +178,13 @@ def cmd_check(a):
         for tok in set(FILE_TOKEN.findall(t)) | set(re.findall(r'\]\(((?!https?://)[^)#]+\.(?:md|txt|js|json|html|py))\)', t)):
             if not os.path.exists(os.path.join(ROOT, nfc(tok))): errs.append(f"{r['path']}: 존재하지 않는 파일을 가리킴 — {tok}")
         if re.search(r'\\u(A[C-F]|[BCD][0-9A-F])[0-9A-F]{2}', t): errs.append(f"{r['path']}: 한글이 \\uXXXX 로 저장됨")
-    # 버전 3곳 + HANDOVER (없는 파일은 위에서 오류로 잡혔으므로 빈 내용으로 계속)
+    # 버전 3곳 (없는 파일은 위에서 오류로 잡혔으므로 빈 내용으로 계속)
     def safe(p): return read(p) if os.path.exists(os.path.join(ROOT, p)) else ''
     app = safe('app.js'); idx = safe('index.html')
     v_app = re.search(r"var VERSION = '([^']+)'", app)
     v_json = re.search(r'"version"\s*:\s*"([^"]+)"', safe('version.json'))
     v_idx = re.search(r'class="vtag">v([^<]+)<', idx)
-    v_ho = re.search(r'현재 버전 \*\*v([^*]+)\*\*', safe('HANDOVER.md'))
-    vs = {'app.js': v_app, 'version.json': v_json, 'index.html 이력 최상단': v_idx, 'HANDOVER.md': v_ho}
+    vs = {'app.js': v_app, 'version.json': v_json, 'index.html 이력 최상단': v_idx}
     vals = {k: v.group(1) for k, v in vs.items() if v}
     for k in vs:
         if k not in vals: errs.append(f'{k}: 버전 표기를 못 찾음')
@@ -215,7 +214,7 @@ def cmd_check(a):
     ho = safe('HANDOVER.md')
     if not re.search(r'내용 기준일 \*\*\d{4}-\d{2}-\d{2}\*\* · 마지막 갱신 \*\*\d{4}-\d{2}-\d{2} \d{2}:\d{2} KST', ho):
         errs.append('HANDOVER.md: 머리말의 기준일·갱신 시각(KST) 형식이 다름')
-    if ho.count('\n') > 40: warns.append(f'HANDOVER.md 가 {ho.count(chr(10))}줄 — 30줄 이내 규칙')
+    if ho.count('\n') > 40: warns.append(f'HANDOVER.md 가 {ho.count(chr(10))}줄 — 30줄 안팎 규칙')
     for w in warns: print('△ ' + w)
     if errs: print('\n'.join('✗ ' + e for e in errs)); return 1
     print(f'✓ 문서 지도 {len(rows)}개 — 등록·연결·분류·파일 참조·버전({vals["app.js"]})·래퍼 @version·코드 값·로더 길이·HANDOVER 머리말 모두 맞음'

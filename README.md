@@ -50,6 +50,7 @@
 | `version.json` | 현재 버전(`app.js`의 `VERSION`·`index.html` 이력과 같은 semver). 설치 페이지 배지가 읽고, 2026-07-21 이전의 코드 내장형 북마클릿도 이 값을 보고 업데이트 안내를 띄웁니다. |
 | `CLAUDE.md` · `HISTORY.md` · `HANDOVER.md` | 작업 규칙·현행 사양 / 결정 경위·실측 사례 / 지금 상태·다음 할 일 (운영 문서). 파일별 역할·연결은 `CLAUDE.md`의 "문서 지도". |
 | `tools/docs-check.py` | 문서 지도 점검 도구(개발용) — 등록·연결·버전·값 일치 확인. |
+| `tools/pk_docs.py` · `.pk-docs.json` | 운영 문서 점검 스크립트와 설정(개발용) — 세션마다 읽는 문서의 크기·증감·경고. |
 
 ## 설치
 

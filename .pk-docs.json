@@ -1,0 +1,17 @@
+{
+  "rules_version": "2.0",
+  "always_read": [
+    "CLAUDE.md",
+    "HANDOVER.md"
+  ],
+  "status_docs": [
+    "HANDOVER.md"
+  ],
+  "archive": [
+    "HISTORY.md"
+  ],
+  "baseline": {
+    "commit": "467ab39",
+    "date": "2026-11-27"
+  }
+}
