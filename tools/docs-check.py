@@ -212,9 +212,8 @@ def cmd_check(a):
             errs.append(f'CLAUDE.md 로더 길이 {ms.group(1)}/{ms.group(2)} ≠ 실제 {len(raw)}/{enc}')
     else: errs.append('index.html: id="src" 로더를 못 찾음')
     ho = safe('HANDOVER.md')
-    if not re.search(r'내용 기준일 \*\*\d{4}-\d{2}-\d{2}\*\* · 마지막 갱신 \*\*\d{4}-\d{2}-\d{2} \d{2}:\d{2} KST', ho):
-        errs.append('HANDOVER.md: 머리말의 기준일·갱신 시각(KST) 형식이 다름')
-    if ho.count('\n') > 40: warns.append(f'HANDOVER.md 가 {ho.count(chr(10))}줄 — 30줄 안팎 규칙')
+    if not re.search(r'내용 기준일 \*\*\d{4}-\d{2}-\d{2}\*\* \(KST\)', ho):
+        errs.append('HANDOVER.md: 머리말의 내용 기준일(KST) 형식이 다름')
     for w in warns: print('△ ' + w)
     if errs: print('\n'.join('✗ ' + e for e in errs)); return 1
     print(f'✓ 문서 지도 {len(rows)}개 — 등록·연결·분류·파일 참조·버전({vals["app.js"]})·래퍼 @version·코드 값·로더 길이·HANDOVER 머리말 모두 맞음'

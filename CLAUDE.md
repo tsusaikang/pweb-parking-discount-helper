@@ -62,7 +62,7 @@ pweb.kr 웹 할인등록 사이트 보조 도구 (북마클릿 "pweb 주차할�
 | 파일 | 역할 | 분류 | 범위·갱신 | 연결 |
 |---|---|---|---|---|
 | `CLAUDE.md` | 운영 지침 + 현행 사양 | 규칙·사양 | 어떻게 일하는가, 도구가 지금 어떻게 동작하는가. 제자리 갱신, 경위는 적지 않음 | 의존: app.js(VERSION, EXIT_BUFFER, BASE_FREE, TICKETS, badStruct, BLOCKED) — 계산 규칙·가드·UI 절이 코드 값과 동작을 서술; 의존: version.json(version) — 배포 절차 규칙; 참고: HISTORY.md — 결정 경위·실측; 참고: HANDOVER.md — 지금 상태 |
-| `HANDOVER.md` | 현재 상태(인수인계) | 상태 | 칸(지금 상태·열린 항목·다음 시작점·계속 유효한 결정·찾아볼 곳)을 고쳐 쓴다. 30줄 안팎(40줄 넘으면 check 경고) | 참고: CLAUDE.md — 규칙·사양 정본; 참고: HISTORY.md — 경위 |
+| `HANDOVER.md` | 현재 상태(인수인계) | 상태 | 칸(지금 상태·열린 항목·다음 시작점·계속 유효한 결정·찾아볼 곳)을 고쳐 쓴다. 크기 한도 없음 — 늘어나면 pk_docs.py 가 경고 | 참고: CLAUDE.md — 규칙·사양 정본; 참고: HISTORY.md — 경위 |
 | `HISTORY.md` | 결정 경위·실측 사례·폐기 방식 | 이력 | 당시 원문 보존, 새 결정은 최상단 "최근 결정"에 | 참고: CLAUDE.md — 현행 정본 |
 | `README.md` | 저장소 소개(GitHub 첫 화면) | 공개안내 | 무엇·왜·사용 방법·구성. 도구 동작이 바뀌면 현행화 | 참고: index.html — 설치 안내 상세; 의존: app.js(EXIT_BUFFER) — 추천 규칙 설명 |
 | `소개글.txt` | "왜 만들었나" 소개 글(게시처 미확인) | 공개안내 | 초안. 도구 동작이 바뀌면 현행화 | 참고: index.html — 설치 페이지 링크 |
@@ -114,13 +114,14 @@ semver 로 올리고 push.**(`check` 가 셋을 대조. 현재 버전은 `versio
 생겼는지, 그리고 `https://tsusaikang.github.io/pweb-parking-discount-helper/version.json` 이 새 값을 주는지로
 한다(CDN 캐시 최대 10분 — "함정" 참고).
 
-**Cowork 세션에서 push 하는 법 (2026-09-12)**: `github` 리모트는 SSH 에서 **토큰 내장 HTTPS
-주소**(`https://tsusaikang:<PAT>@github.com/...`, url·pushurl 둘 다)로 바꿨다 — Cowork 의
-device_bash 는 맥의 `~/.ssh`·키체인이 안 보이는 격리 VM 이라 SSH push 가 불가능했기 때문.
-소스트리도 같은 주소로 push/pull 한다. PAT 는 fine-grained(이 저장소 contents 쓰기)라 **만료되면
-`git remote set-url github` + `set-url --push` 둘 다 갱신**해야 한다(pushurl 이 따로 있다).
-그 VM 은 파일 삭제가 기본 금지라 `git status` 가 남긴 `.git/index.lock` 을 못 지운다 —
-읽기용 확인은 `git --no-optional-locks status` 로 할 것(커밋이 필요하면 삭제 권한을 먼저 받는다).
+**Cowork 세션에서 push 하는 법 (2026-12-01 사용자 결정)**: 커밋은 맥 연결 폴더에서 하고, push 는
+**cowork-git-push 스킬**로 한다 — 올릴 커밋을 번들로 묶어 클라우드로 옮긴 뒤 클라우드의 GitHub 프록시로 push.
+클라우드 clone 에서 직접 커밋하지 않는다. 이 저장소의 리모트 이름은 `origin` 이 아니라 **`github`** 다(스킬의
+`origin` 자리에 `github`). 맥의 `github` 리모트는 토큰 내장 HTTPS 주소(url·pushurl 둘 다)로 남아 있어 소스트리가
+그대로 쓴다 — PAT(fine-grained, 이 저장소 contents 쓰기)가 만료되면 소스트리를 위해 `git remote set-url github` +
+`set-url --push` 둘 다 갱신. 원격 주소는 출력하지 않는다(토큰이 들어 있음). Cowork 의 device_bash VM 은 파일 삭제가
+기본 금지라 git 이 lock 파일을 못 지운다 — 읽기용 확인은 `git --no-optional-locks status`, 커밋 전에 연결 폴더
+삭제 권한을 한 번 받는다.
 
 **검색 등록**: robots.txt·sitemap.xml·.nojekyll 배포됨.
 **Google** — Search Console 소유권 확인 파일 `googleefc4499566ba1a64.html`
@@ -392,10 +393,10 @@ md-housekeeping·records-pages·markdown-organizer·project-records 는 이 스�
   결론을 그때 같이 정리하고, 고친 뒤 문서 전체를 처음 읽는 사람 기준으로 다시 읽는다.
 - 근거가 부족한 사실·완료·효력·의무는 확정하지 않고 "미확인"으로 적는다. 문서 지도의 **상충** 연결은 해소 전까지
   남긴다.
-- 세션이 끝나면 `HANDOVER.md` 를 **덮어쓴다**(지금 상태·다음 할 일·입력 대기·미완료 범위만, 30줄 안팎). 미열람·
-  미해결·미검증·미배포 범위는 거기 「열린 항목」 칸에 남겨 다음 세션이 이어 간다.
-- **기본 시간대는 KST(UTC+9).** `HANDOVER.md`·`HISTORY.md` 머리에 내용 기준일과 마지막 갱신 일시를 KST 로 적는다.
-  `CLAUDE.md`·코드·설정은 git 이력이 그 역할을 한다.
+- 세션이 끝나면 `HANDOVER.md` 의 칸을 고쳐 쓴다(규칙 블록 3번, 크기 한도 없음). 미열람·미해결·미검증·미배포
+  범위는 거기 「열린 항목」 칸에 남겨 다음 세션이 이어 간다.
+- **기본 시간대는 KST(UTC+9).** `HANDOVER.md` 머리에 내용 기준일(KST)을 적는다. 마지막 갱신 시각은 어느 문서에도
+  적지 않는다 — Git 이 안다(규칙 블록 4번). `HISTORY.md` 는 항목마다 날짜를 단다.
 - 판본형 파일(제출·승인·배포 시점을 보존해야 하는 것)은 이 프로젝트에 아직 없다. 생기면 이름은
   `주제_v01_YYYYMMDD_HHMMSS.ext`(발행 시각, KST), 대체된 이전판은 `archive/versions/<주제>/`. 날짜별 원본
   (화면 캡처·로그 등)은 서로의 구버전이 아니므로 합치거나 개명하지 않는다.
