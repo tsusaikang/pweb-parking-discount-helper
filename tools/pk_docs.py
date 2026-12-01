@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""project-knowledge 문서 점검 (pk_docs.py) — 규칙 v2.0
+"""project-knowledge 문서 점검 (pk_docs.py) — 규칙 v2.1
 
 각 프로젝트 저장소의 tools/pk_docs.py 로 복사해 쓴다. 프로젝트에서 고치지 않는다
 (새 판은 project-knowledge 스킬의 scripts/pk_docs.py 에서 통째로 바꾼다).
@@ -28,13 +28,13 @@ import sys
 import unicodedata
 from datetime import date
 
-VERSION = "2.0"
+VERSION = "2.1"
 CONFIG = ".pk-docs.json"
 HOOK_MARK = "project-knowledge pk_docs hook"
 SCRIPT_REL = "tools/pk_docs.py"
 
-RULES = """<!-- project-knowledge 규칙 v2.0 시작: 이 블록은 고쳐 쓰지 않는다. 바꿀 때는 새 판으로 통째로 바꾼다 -->
-## 문서 쓰기 규칙 (project-knowledge 규칙 v2.0)
+RULES = """<!-- project-knowledge 규칙 v2.1 시작: 이 블록은 고쳐 쓰지 않는다. 바꿀 때는 새 판으로 통째로 바꾼다 -->
+## 문서 쓰기 규칙 (project-knowledge 규칙 v2.1)
 세션마다 읽는 문서(이 지침, 지금 상태, 열린 항목)에는 지금 하는 일에 필요한 것만 둔다.
 지난 경과, 끝난 일의 상세, 특정 작업의 긴 절차는 보관 문서에 두고 여기에는 위치만 적는다.
 점검 명령: `python3 tools/pk_docs.py` (python3가 없으면 `py -3` 또는 `python`으로 같은 파일을 돌린다)
@@ -53,7 +53,11 @@ RULES = """<!-- project-knowledge 규칙 v2.0 시작: 이 블록은 고쳐 쓰�
    옛 문장과 새 문장을 나란히 보여 주고 승인을 받는다.
 7. 커밋 전에 점검 명령을 다시 돌린다(커밋 훅이 설치돼 있으면 커밋할 때 저절로 돈다). 늘었으면 경과가
    쌓인 것은 옮기고, 범위가 넓어져 늘어난 것은 사용자에게 한 줄로 알린다.
-<!-- project-knowledge 규칙 v2.0 끝 -->
+8. 확인·조회만 부탁받았더라도 프로젝트와 관련된 새 사실(받은 회신, 확인한 결과, 바뀐 상태)을 확인했으면
+   정본과 영향을 받는 문서·웹 기록에 적고 한 줄로 알린다. 출처와 확인 범위를 붙이고, 직접 확인하지 않은 것을
+   확인한 것처럼 쓰지 않는다. 답장·신청·결제처럼 바깥으로 나가는 후속 행동만 따로 지시를 받는다.
+   「조회만」「고치지 마」라고 했거나 잘못 온 내용으로 보이면 적지 않는다.
+<!-- project-knowledge 규칙 v2.1 끝 -->
 """
 
 STATUS_TEMPLATE = """# <주제> 지금 상태
@@ -231,6 +235,15 @@ def rule_state(text):
     return (ver, m.group(0).rstrip("\n") == RULES.rstrip("\n"))
 
 
+OLD_READONLY_RE = re.compile(r"읽기\s*전용.{0,40}(확대|넓히|넓혀|쓰기\s*(작업|절차)|실행하지)")
+
+
+def conflicting_lines(text):
+    """규칙 블록 밖에서 '읽기 전용 요청은 쓰기로 넓히지 않는다'류 옛 문장을 찾는다."""
+    outside = BLOCK_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    return [(i, l) for i, l in enumerate(outside.split("\n"), 1) if OLD_READONLY_RE.search(l)]
+
+
 def missing_status_heads(text):
     heads = set(h.strip() for h in re.findall(r"^#{2,3}\s+(.+?)\s*$", text, re.M))
     return [h for h in STATUS_HEADINGS if h not in heads]
@@ -301,8 +314,11 @@ def cmd_check(root, args):
         rs = rule_state(t)
         if rs:
             rules_found = rs
-            note = "규칙 v%s 블록 %s" % (rs[0], "있음" if rs[1] else "이 정본과 다름")
+            note = "규칙 v%s 블록 %s" % (rs[0], "있음" if rs[1] else ("(옛 판)" if rs[0] != VERSION else "이 정본과 다름"))
         rows.append((n, rel, note))
+        for i, line in conflicting_lines(t):
+            warns.append(('%s %d행: 규칙 8번(확인한 사실은 기록)과 어긋나는 옛 문장 "%s"' % (rel, i, short(line, 40)),
+                          "지운다. 사용자 지시로 적힌 문장이면 사용자에게 묻는다"))
         dh = date_heads(t)
         if dh:
             listed = ", ".join('%d행 "%s"' % (i, short(l)) for i, l in dh[:3])
@@ -319,7 +335,7 @@ def cmd_check(root, args):
                       "python3 %s rules --write <지침 파일>" % SCRIPT_REL))
     elif rules_found[0] != VERSION:
         warns.append(("규칙 블록이 옛 판(v%s)이다" % rules_found[0],
-                      "python3 %s rules --write <지침 파일> 로 v%s 로 바꾼다" % (SCRIPT_REL, VERSION)))
+                      "%s 를 project-knowledge 스킬의 scripts/pk_docs.py 새 판으로 바꾼 뒤 python3 %s rules --write <지침 파일>" % (SCRIPT_REL, SCRIPT_REL)))
     elif not rules_found[1]:
         warns.append(("규칙 블록 글자가 정본과 다르다(누가 고쳐 썼다)",
                       "python3 %s rules --write <지침 파일> 로 되돌린다. 바꿀 까닭이 있으면 사용자에게 묻는다" % SCRIPT_REL))
