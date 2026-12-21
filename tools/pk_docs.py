@@ -16,6 +16,10 @@
                                       정해진 규칙 블록을 출력하거나 파일에 넣는다(있으면 교체, 없으면 끝에 추가)
   python3 tools/pk_docs.py status-template   상태 문서의 빈 칸 모양을 출력한다
   python3 tools/pk_docs.py links [경로...]    끊긴 상대 링크·없는 앵커를 찾는다
+  python3 <스킬>/scripts/pk_docs.py sync [--write]
+                                      스킬 경로에서 돌린다: 저장소 tools/ 의 사본(pk_docs.py, records-check.py)을
+                                      스킬 판과 비교하고, --write 면 새 판으로 바꾼다(옛 records-check.py 의 상수는
+                                      .pk-docs.json 의 records 칸으로 옮긴다. 템플릿 밖 수정이 있으면 바꾸지 않고 알린다)
 
 경고는 판단할 거리를 알려 줄 뿐이다. 한도는 두지 않으며 커밋을 막지 않는다.
 """
@@ -28,7 +32,12 @@ import sys
 import unicodedata
 from datetime import date
 
-VERSION = "2.1"
+VERSION = "2.1"           # 규칙 블록 판
+TOOL_VERSION = "2.4.0"    # 스크립트 판(project-knowledge 스킬 판). sync 가 사본의 새·옛 판을 가른다
+TOOLS = ("pk_docs.py", "records-check.py")   # 저장소 tools/ 에 복사해 쓰는 스크립트. 프로젝트에서 고치지 않는다
+RECORDS_REL = "tools/records-check.py"
+# 설정을 파일 안 상수로 고치던 옛 records-check.py 템플릿(상수 줄을 뺀 본문의 sha256 앞 16자리). 이와 같으면 안전하게 옮긴다
+LEGACY_RECORDS = {"5fa816464cd5ac01": "v0.1~v2.2", "d4a9adc87e3319d8": "v2.3.0"}
 CONFIG = ".pk-docs.json"
 HOOK_MARK = "project-knowledge pk_docs hook"
 SCRIPT_REL = "tools/pk_docs.py"
@@ -339,6 +348,8 @@ def cmd_check(root, args):
     elif not rules_found[1]:
         warns.append(("규칙 블록 글자가 정본과 다르다(누가 고쳐 썼다)",
                       "python3 %s rules --write <지침 파일> 로 되돌린다. 바꿀 까닭이 있으면 사용자에게 묻는다" % SCRIPT_REL))
+    for w in tool_copy_warnings(root):
+        warns.append(w)
     hs, hp = hook_state(root)
     if hs == "none":
         warns.append(("이 기기에 커밋 훅이 없다", "python3 %s install" % SCRIPT_REL))
@@ -560,6 +571,7 @@ def cmd_init(root, args):
     for s in args.status or []:
         if s not in read:
             read.append(s)
+    old = load_config(root) or {}
     cfg = {
         "rules_version": VERSION,
         "always_read": read,
@@ -567,6 +579,8 @@ def cmd_init(root, args):
         "archive": args.archive or [],
         "baseline": baseline_value(root),
     }
+    if old.get("records"):
+        cfg["records"] = old["records"]   # 기록 페이지 설정은 init --force 로 지우지 않는다
     save_config(root, cfg)
     print("[문서 점검] %s 을 만들었다. 세션마다 읽는 문서: %s" % (CONFIG, ", ".join(read) or "(없음)"))
     return 0
@@ -709,6 +723,114 @@ def cmd_links(root, args):
     return 1
 
 
+# ---------------------------------------------------------------- 스크립트 사본
+
+def ver_tuple(v):
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except ValueError:
+        return ()
+
+
+def tool_version(text):
+    m = re.search(r'^TOOL_VERSION\s*=\s*["\']([\d.]+)["\']', text or "", re.M)
+    return m.group(1) if m else None
+
+
+def tool_copy_warnings(root):
+    """저장소에 있는 records-check.py 사본이 이 pk_docs.py 와 판이 다르거나 옛 방식이면 경고."""
+    t = read_work(root, RECORDS_REL)
+    if t is None:
+        return []
+    v = tool_version(t)
+    if v is None:
+        return [("%s 가 옛 방식(설정을 파일 안 상수로 고침)이다" % RECORDS_REL,
+                 "python3 <스킬>/scripts/pk_docs.py sync --write 로 설정을 %s 로 옮기고 새 판으로 바꾼다" % CONFIG)]
+    if v != TOOL_VERSION:
+        return [("%s(v%s)와 %s(v%s)의 판이 다르다" % (RECORDS_REL, v, SCRIPT_REL, TOOL_VERSION),
+                 "python3 <스킬>/scripts/pk_docs.py sync --write 로 둘 다 스킬 판에 맞춘다")]
+    return []
+
+
+def legacy_records_settings(text):
+    """옛 records-check.py 의 상수를 읽는다. 알려진 템플릿과 상수 말고 다른 곳이 같을 때만 (판, 설정)을 돌려준다."""
+    import ast
+    import hashlib
+    lines = norm_text(text).split("\n")
+    body = "\n".join(l for l in lines if not re.match(r"(RECORDS_DIR|URL_PREFIX|DOC_MAP|CSS_FILES|ROOT)\s*=", l)).strip()
+    known = LEGACY_RECORDS.get(hashlib.sha256(body.encode("utf-8")).hexdigest()[:16])
+    if not known:
+        return None, None
+    s = {}
+    for l in lines:
+        m = re.match(r"(RECORDS_DIR|URL_PREFIX|DOC_MAP|CSS_FILES)\s*=\s*(.+?)\s*(#.*)?$", l)
+        if m:
+            try:
+                s[m.group(1)] = ast.literal_eval(m.group(2))
+            except (ValueError, SyntaxError):
+                return None, None
+    out = {"dir": s.get("RECORDS_DIR", "site/records"), "url_prefix": s.get("URL_PREFIX", "/records/"),
+           "doc_map": s.get("DOC_MAP", "CLAUDE.md"), "css": s.get("CSS_FILES", ["site/records/records.css"])}
+    return known, out
+
+
+def cmd_sync(root, args):
+    here = os.path.dirname(os.path.abspath(__file__))
+    if os.path.normcase(os.path.abspath(os.path.join(root, "tools"))) == os.path.normcase(here):
+        print("[문서 점검] sync 는 저장소의 사본이 아니라 스킬 경로의 pk_docs.py 로 돌린다:")
+        print("  python3 <스킬>/scripts/pk_docs.py sync [--write]")
+        return 1
+    changed, todo, blocked = [], [], []
+    cfg = load_config(root)
+    for name in TOOLS:
+        rel = "tools/" + name
+        src = os.path.join(here, name)
+        cur = read_work(root, rel)
+        if cur is None or not os.path.isfile(src):
+            continue   # 저장소에 없는 도구는 새로 넣지 않는다(도입 절차에서 넣는다)
+        with io.open(src, "rb") as f:
+            new = norm_text(f.read())
+        if cur == new:
+            print("  ✓ %s  v%s 최신" % (rel, TOOL_VERSION))
+            continue
+        v = tool_version(cur)
+        if v and ver_tuple(v) > ver_tuple(TOOL_VERSION):
+            blocked.append("%s 가 스킬보다 새 판(v%s > v%s)이다. 스킬을 먼저 업데이트한다" % (rel, v, TOOL_VERSION))
+            continue
+        move = None
+        if name == "records-check.py" and v is None:
+            known, settings = legacy_records_settings(cur)
+            if not settings:
+                blocked.append("%s 는 템플릿 밖에서 고친 곳이 있는 옛 사본이다. 바꾸지 않았다 — 고친 내용을 보고 사용자에게 묻는다"
+                               "(설정만 다르면 %s 의 records 칸으로 옮기고 sync --write)" % (rel, CONFIG))
+                continue
+            if cfg is not None and cfg.get("records") and cfg["records"] != settings:
+                blocked.append("%s 의 상수와 %s 의 records 칸이 다르다. 어느 쪽이 맞는지 보고 하나로 맞춘 뒤 sync --write" % (rel, CONFIG))
+                continue
+            move = settings
+            todo.append("%s: 옛 템플릿(%s)의 상수 → %s records 칸 %s" % (rel, known, CONFIG, json.dumps(settings, ensure_ascii=False)))
+        todo.append("%s: %s → v%s" % (rel, "v" + v if v else "판 표시 없는 옛 사본", TOOL_VERSION))
+        if args.write:
+            if move is not None:
+                cfg = cfg if cfg is not None else {}
+                cfg["records"] = move
+                save_config(root, cfg)
+            with io.open(os.path.join(root, rel), "w", encoding="utf-8", newline="\n") as f:
+                f.write(new)
+            changed.append(rel)
+    for t in todo:
+        print("  %s %s" % ("→" if args.write else "○", t))
+    for b in blocked:
+        print("  ! " + b)
+    if todo and not args.write:
+        print("[문서 점검] 바꿀 사본이 있다 → 같은 명령에 --write")
+    elif changed:
+        print("[문서 점검] 사본 %d개를 바꿨다. check 를 돌려 보고 함께 커밋한다" % len(changed))
+    elif not blocked:
+        print("[문서 점검] 저장소의 스크립트 사본이 모두 스킬 판(v%s)과 같다" % TOOL_VERSION)
+    return 1 if blocked else 0
+
+
 # ---------------------------------------------------------------- 시작
 
 def main(argv=None):
@@ -736,6 +858,8 @@ def main(argv=None):
     p = sp.add_parser("links")
     p.add_argument("paths", nargs="*")
     p.add_argument("--all", action="store_true")
+    p = sp.add_parser("sync")
+    p.add_argument("--write", action="store_true")
     args = ap.parse_args(argv)
     cmd = args.cmd or "check"
     if cmd in ("rules", "status-template") and not getattr(args, "write", None):
@@ -746,7 +870,7 @@ def main(argv=None):
         return 0 if cmd == "hook" else 1
     fn = {"check": cmd_check, "hook": cmd_hook, "install": cmd_install, "init": cmd_init,
           "baseline": cmd_baseline, "rules": cmd_rules, "status-template": cmd_status_template,
-          "links": cmd_links}[cmd]
+          "links": cmd_links, "sync": cmd_sync}[cmd]
     if cmd == "hook":
         try:
             return fn(root, args) or 0
