@@ -36,6 +36,8 @@ pweb.kr 웹 할인등록 사이트 보조 도구 (북마클릿 "pweb 주차할�
 - 운영 문서: `CLAUDE.md`(이 파일) · `HISTORY.md`(결정 경위·실측 사례) · `HANDOVER.md`(지금 상태·다음 할 일).
 - 공개 안내 콘텐츠: `README.md`(저장소 소개) · `소개글.txt`("왜 만들었나" 소개 글 — 게시처는 미확인, 사용자에게
   확인 전까지 초안으로 둔다).
+- `tools/test-calc.js` — 계산 자동 테스트. **app.js 를 고치면 커밋 전에 `node tools/test-calc.js` 를 돌린다.** 가짜 화면에서
+  app.js 를 그대로 실행하므로 실제 사이트에 접속하지 않는다.
 - `tools/docs-check.py` — 문서 지도 점검 도구(아래 "문서 지도"·"문서·지식 관리 규칙").
 - `tools/pk_docs.py`·`.pk-docs.json` — project-knowledge 점검 스크립트와 그 설정(세션마다 읽는 문서의 크기·증감·경고, 커밋 훅).
   스크립트는 프로젝트에서 고치지 않고 스킬의 새 판으로 통째로 바꾼다.
@@ -75,6 +77,7 @@ pweb.kr 웹 할인등록 사이트 보조 도구 (북마클릿 "pweb 주차할�
 | `_headers` | Cloudflare Pages 용 CORS 설정(잔재) | 배포자산 | GitHub Pages 에선 미사용. 삭제 여부는 사용자 결정 | — |
 | `.nojekyll` | GitHub Pages 의 Jekyll 처리 비활성 | 배포자산 | 불변 | — |
 | `googleefc4499566ba1a64.html` | Google Search Console 소유권 확인 | 배포자산 | **삭제 금지** | — |
+| `tools/test-calc.js` | 계산 자동 테스트 | 도구 | Node 내장 모듈만. 계산·가드 동작을 바꾸면 기대 결과를 같이 고침 | 의존: app.js(EXIT_BUFFER, BASE_FREE, TICKETS, trackList, badStruct) — 실행 결과를 검사 |
 | `tools/docs-check.py` | 문서 지도 점검 도구 | 도구 | 표준 라이브러리만. 이 표의 형식이 바뀌면 같이 고침 | 의존: CLAUDE.md(문서 지도) — 이 표를 읽음 |
 | `tools/pk_docs.py` | project-knowledge 문서 점검 스크립트 | 도구 | 프로젝트에서 고치지 않음 — 스킬의 새 판으로 교체 | 의존: .pk-docs.json — 읽을 문서·상태 문서·기준 시점 |
 | `.pk-docs.json` | pk_docs.py 설정 | 도구 | 세션마다 읽는 문서·상태 문서·보관 위치·기준 시점. 읽을 문서가 바뀌면 고침 | 참고: HANDOVER.md — 상태 문서; 참고: HISTORY.md — 보관 위치 |
@@ -174,7 +177,8 @@ semver 로 올리고 push.**(`check` 가 셋을 대조. 현재 버전은 `versio
   (데스크톱도 `dataSetDtl = eval(data.parkVisitCar)` 로 같은 필드를 쓴다.
   필드 구성은 dataSetDtl 과 동일: discountTypeId·dc_time·discount_name).
 - compat 검사(모바일 모드): #differentTime + 파싱 가능, fncGoDscnt 존재,
-  URL 차량id 숫자, parkVisitCar 필드 검증.
+  URL 차량id 숫자, parkVisitCar 필드 검증. 할인이 없는 차는 빈 배열 `[]` 로 온다(2026-12-23 실측) — **배열이
+  아니면 "할인 없음"이 아니라 읽기 실패**로 보고 `M.badStruct` 에 넣는다.
 - **조회 실패는 2종으로 나눈다** (`M` 은 app.js 모바일 모드의 조회 상태 객체): 응답 본문은 왔는데 기대 필드가
   없으면 `M.badStruct`++ =
   **구조 변경 → ⛔차단**(**연속 2회**여야 차단. 세션 만료·순간 서버 오류가 JSON 으로 한 번 온 것만으로
@@ -214,9 +218,9 @@ semver 로 올리고 push.**(`check` 가 셋을 대조. 현재 버전은 `versio
 
 | 소스 | 내용 |
 |---|---|
-| `window.dataSetMst` | 조회된 차량 목록. `id`·`carNo`·`incar_min`(경과분)·`dscnt_cnt` |
+| `window.dataSetMst` | 조회된 차량 목록. `id`·`carNo`·`incar_min`(**목록을 조회한 순간**의 경과분)·`dscnt_cnt`. 조회마다 새 배열로 바뀐다 |
 | `#peId` (input) | 현재 선택된 차량 id → `dataSetMst` 에서 찾아 쓴다 |
-| `window.dataSetDtl` | 선택 차량에 **이미 적용된 할인** 목록. `discount_name`·`dc_time`(차감분)·`discountTypeId` |
+| `window.dataSetDtl` | 선택 차량에 **이미 적용된 할인** 목록. `discount_name`·`dc_time`(차감분)·`discountTypeId`. 할인이 없으면 `[]`, 상세를 불러오는 중·실패면 `null` → `null` 이면 계산하지 않고 대기 |
 | `#differentTime` (span) | 주차시간 사람이 읽는 형식("6시간 20분"). `dataSetMst` 없을 때 폴백 |
 
 ## 할인권 (사이트 `listDiscountType` 실측값)
@@ -355,7 +359,8 @@ pweb.kr 인데 지원 경로(PC `/discount/registration`, 모바일 `/discount/d
   스냅샷 로직을 두지 말 것 — 새로고침하면 카드가 사라진다(경위는 HISTORY.md).
 - 완료/부족/대기는 **헤더 색 + 배지**(초록 ✓ 0원 완료 / 빨강 ⚠ 적용 필요 / 회색 대기).
 - 0원 상태는 "N시간 N분 남음 · **HH:MM까지** 0원" 을 크게 표시.
-  `incar_min` 은 재조회 전까지 고정이므로 값이 갱신된 시각(seenAt)을 기억해
+  `incar_min` 은 재조회 전까지 고정이므로 PC 는 **목록을 조회한 시각**(`trackList` — 패널보다 먼저 조회된 목록이면
+  `performance` 요청 기록에서 찾음)부터, 모바일은 값이 갱신된 시각(seenAt)부터 흐른 시간을 더해
   현재 경과를 보간, 1초마다 실시간 카운트다운한다.
 
 ## 조사 방법 메모

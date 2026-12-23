@@ -23,7 +23,7 @@
  * ▼ 주차장 규칙이 다르면 BASE_FREE 와 TICKETS 만 고치면 된다 ▼
  */
 (function () {
-  var VERSION = '1.4.0'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
+  var VERSION = '1.4.1'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
   var HOME = 'https://tsusaikang.github.io/pweb-parking-discount-helper/'; // 설치·안내 페이지
   var BASE_FREE = 30; // 기본 무료 주차시간(분)
   // 출차 여유(분) — 자리에서 일어나 차까지 걸어가 출구 차단기를 통과하기까지.
@@ -160,8 +160,11 @@
       }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         if (j && 'parkVisitCar' in j) {
           var arr = j.parkVisitCar;
-          if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (e) { arr = []; } }
-          M.applied = Array.isArray(arr) ? arr : [];
+          if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (e) { arr = null; } }
+          // 할인이 없는 차는 빈 배열 [] 로 온다 (2026-12-23 실측). 배열이 아니면 "할인 없음"이 아니라
+          // "읽지 못함"이다 — 0장으로 계산하면 이미 넣은 권을 또 넣으라고 하게 된다.
+          if (!Array.isArray(arr)) { M.badStruct++; return; }
+          M.applied = arr;
           M.err = 0; M.badStruct = 0;
         } else if (j) { M.badStruct++; }      // 응답은 왔는데 기대 필드 없음 — 연속 2회여야 구조 변경
         else { M.err++; }                     // HTTP 오류 — 일시적으로 본다
@@ -247,6 +250,28 @@
   // 차량별 추적 상태: 경과시간 실시간 보간을 위한 (E=마지막 읽은 경과분, seenAt=읽은 시각)
   var S = { carId: null, E: null, seenAt: 0 };
 
+  // PC 목록(dataSetMst)을 받은 시각. incar_min 은 **목록을 조회한 순간**의 값이라, 차량을 선택한
+  // 시각이 아니라 이 시각부터 흐른 시간을 더해야 한다 (2026-12-23 버그 수정 — 조회하고 한참 뒤에
+  // 선택하거나 다른 차를 봤다 돌아오면 경과가 짧게 나와 부족한데도 0원으로 보였다).
+  // 사이트는 조회할 때마다 dataSetMst 를 새 배열로 바꾸므로 참조가 바뀌면 새로 조회한 것이다.
+  var L = { ref: null, at: 0, sawEmpty: false };
+  function trackList(now) {
+    var mst = window.dataSetMst;
+    if (!mst) { L.sawEmpty = true; return; }
+    if (mst === L.ref) return;
+    // 패널을 열기 전에 조회된 목록이면 브라우저의 요청 기록에서 실제 조회 시각을 찾는다
+    L = { ref: mst, at: (L.ref || L.sawEmpty) ? now : listLoadedAt(now), sawEmpty: true };
+  }
+  function listLoadedAt(now) {
+    try {
+      var es = performance.getEntriesByType('resource').filter(function (e) {
+        return e.name.indexOf('/discount/registration/listForDiscount') >= 0 && e.responseEnd > 0;
+      });
+      if (es.length) return Math.min(now, performance.timeOrigin + es[es.length - 1].responseEnd);
+    } catch (e) {}
+    return now;
+  }
+
   // kind: 'applied'(✓적용됨) | 'add'(적용 필요) | 'remove'(빼세요). 하위호환: true→applied, false→add
   function card(t, cnt, kind) {
     if (kind === true) kind = 'applied';
@@ -293,9 +318,10 @@
       guide(ON_PWEB); return;
     }
     var now = Date.now();
+    if (!MOB_PAGE) trackList(now); // 차량을 선택하기 전에도 조회 시각을 기록해 둔다
 
     // 화면 모드별로 차량·경과·적용내역을 모은다
-    var carKey, carNo, rawE, appliedRaw;
+    var carKey, carNo, rawE, appliedRaw, readAt = now; // readAt = rawE 가 측정된 시각
     if (MOB_PAGE) {
       mobFetch(); // 5초 스로틀 내장
       if (M.applied === null) {
@@ -313,12 +339,15 @@
       var mst = window.dataSetMst,
           peId = (document.getElementById('peId') || {}).value;
       if (!peId) { S.carId = null; waiting('차량을 조회·선택하세요.'); return; }
+      // 상세를 부르는 동안·실패했을 때 사이트가 null 로 둔다. "할인 없음"(빈 배열)과 구분한다.
+      if (!Array.isArray(window.dataSetDtl)) { waiting('적용 내역을 불러오는 중…<br>계속되면 차량을 다시 선택하세요.'); return; }
       carKey = peId;
       var carRow = (mst || []).find ? (mst || []).find(function (r) { return String(r.id) === String(peId); }) : null;
       carNo = carRow ? carRow.carNo : '-';
       rawE = carRow ? parseFloat(carRow.incar_min)
                     : parseDT((document.getElementById('differentTime') || {}).textContent);
-      appliedRaw = (window.dataSetDtl || []).map(function (a) {
+      if (carRow) readAt = L.at;
+      appliedRaw = window.dataSetDtl.map(function (a) {
         return { typeId: String(a.discountTypeId), name: a.discount_name, min: parseFloat(a.dc_time) || 0 };
       });
     }
@@ -328,7 +357,7 @@
     if (carKey !== S.carId) {
       S = { carId: carKey, E: null, seenAt: now };
     }
-    if (rawE !== S.E) { S.E = rawE; S.seenAt = now; } // 사이트가 재조회하면 기준 갱신
+    if (carRow || rawE !== S.E) { S.E = rawE; S.seenAt = readAt; } // 사이트가 재조회하면 기준 갱신
     var elapsed = S.E + (now - S.seenAt) / 60000;     // 현재 경과(분, 실시간 보간)
 
     var counts = {}, sum = 0;

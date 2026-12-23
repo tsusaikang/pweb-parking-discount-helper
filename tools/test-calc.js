@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+/*
+ * 계산 자동 테스트 — node tools/test-calc.js
+ * 가짜 화면과 가짜 시계에서 app.js 를 고치지 않고 그대로 실행해 패널 글자를 검사한다.
+ * 실제 사이트에는 접속하지 않는다. Node 내장 모듈만 쓴다.
+ */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const SRC = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+const T0 = Date.parse('2026-12-23T14:00:00+09:00');
+const noop = () => {};
+const flush = () => new Promise((r) => setImmediate(r));
+
+function open({ pathname, win, els, entries = [], reply }) {
+  const E = {}, app = { clock: T0, reply };
+  const el = (id, o) => { E[id] = Object.assign({ id, style: {}, innerHTML: '', textContent: '', addEventListener: noop }, o); };
+  Object.keys(els).forEach((k) => el(k, els[k]));
+  class FakeDate extends Date {
+    constructor(...a) { if (a.length) super(...a); else super(app.clock); }
+    static now() { return app.clock; }
+  }
+  const w = Object.assign({
+    location: { hostname: 'test.pweb.kr', pathname }, Date: FakeDate, encodeURIComponent,
+    performance: { timeOrigin: T0 - 3600000, getEntriesByType: () => entries },
+    setInterval: (f) => { app.tick = f; return 1; }, clearInterval: () => { app.stopped = true; },
+    fetch: async () => ({ ok: true, json: async () => app.reply }),
+    document: {
+      hidden: false, getElementById: (i) => E[i] || null, querySelector: () => null,
+      addEventListener: noop, removeEventListener: noop,
+      createElement: () => ({ style: {}, getBoundingClientRect: () => ({ width: 100, left: 0, top: 0 }) }),
+      body: { style: {}, textContent: '', appendChild: () =>
+        ['head', 'status', 'min', 'x', 'body', 'foot', 'home'].forEach((n) => el('__pk_' + n)) }
+    }
+  }, win);
+  w.window = w;
+  vm.runInNewContext(SRC, w);
+  app.stopped = false;
+  app.win = w; app.els = E;
+  app.after = (min) => { app.clock += min * 60000; app.tick(); return app.text(); };
+  app.text = () => (E.__pk_status.textContent + ' ' + E.__pk_body.innerHTML).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  return app;
+}
+const NAMES = { 5: 120, 1: 30, 2: 60, 3: 240, 4: 1440 };
+const applied = (...ids) => ids.map((id) => ({ discountTypeId: String(id), dc_time: NAMES[id] + '.0', discount_name: 'T' + id }));
+const car = (id, min) => ({ id, carNo: 'CAR' + id, incar_min: min });
+const pc = (mst, dtl, sel, entries) => open({
+  pathname: '/discount/registration', entries, els: { peId: { value: sel } },
+  win: { fncDoListMst: noop, fncDetailInfo: noop, dataSetMst: mst, dataSetDtl: dtl }
+});
+const mobile = (time, parkVisitCar) => open({
+  pathname: '/discount/doViewRegistrationDscnt/12/tok/20261223/0', reply: { parkVisitCar },
+  els: { differentTime: { value: time }, carNo: { value: 'CAR' } }, win: { fncGoDscnt: noop }
+});
+const has = (text, ...parts) => parts.forEach((p) => assert(text.includes(p), `"${p}" 이(가) 없음: ${text}`));
+const hasNot = (text, p) => assert(!text.includes(p), `"${p}" 이(가) 있으면 안 됨: ${text}`);
+
+const tests = {
+  '추천대로 적용하면 경과 31~1500분 전 구간에서 여유 15분 이상'() {
+    for (let e = 31; e <= 1500; e++) {
+      const m = /적용 후 여유 (?:(\d+)시간 )?(\d+)분/.exec(pc([car(1, e)], [], '1').text());
+      assert(m && +(m[1] || 0) * 60 + +m[2] >= 15, `경과 ${e}분`);
+    }
+  },
+  '초과적용 실측 ① 382분: 1시간권 빼고 30분권'() {
+    has(pc([car(1, 382)], applied(5, 3, 2), '1').text(), '500원 절약', '1시간권 1장 60분 · 1,000원 ❌ 빼세요', '30분권 1장 30분 · 500원 적용 필요');
+  },
+  '초과적용 실측 ② 337분: 4시간권 빼고 1시간권 3장+30분권 1장'() {
+    has(pc([car(1, 337)], applied(5, 3), '1').text(), '4시간권 1장 240분 · 4,000원 ❌ 빼세요', '1시간권 3장', '30분권 1장');
+  },
+  '초과적용 실측 ③ 무료 미사용 30분권 3장: 빼고 무료2시간'() {
+    has(pc([car(1, 100)], applied(1, 1, 1), '1').text(), '30분권 3장 90분 · 1,500원 ❌ 빼세요', '무료2시간 1장 120분 · 0원 적용 필요');
+  },
+  '초과적용 실측 ④ 597분 4시간권 2장: 절약 안내 없음'() {
+    hasNot(pc([car(1, 597)], applied(5, 3, 3), '1').text(), '절약');
+  },
+  'PC: 조회 20분 뒤에 선택해도 조회 시각부터 센다'() {
+    const a = pc(null, null, '');
+    a.win.dataSetMst = [car(1, 140)]; a.after(0);
+    a.clock += 20 * 60000; a.win.dataSetDtl = applied(5); a.els.peId.value = '1';
+    has(a.after(0), '경과 2시간 40분', '부족 10분');
+  },
+  'PC: 다른 차를 봤다가 돌아와도 경과가 되돌아가지 않는다'() {
+    const a = pc([car(1, 140), car(2, 10)], applied(5), '1');
+    has(a.after(12), '경과 2시간 32분');
+    a.els.peId.value = '2'; has(a.after(0), '경과 22분');
+    a.els.peId.value = '1'; has(a.after(0), '경과 2시간 32분');
+  },
+  'PC: 다시 조회하면 새 값에서 다시 센다(값이 같아도)'() {
+    const a = pc([car(1, 100)], applied(5), '1');
+    has(a.after(10), '경과 1시간 50분');
+    a.win.dataSetMst = [car(1, 100)]; has(a.after(0), '경과 1시간 40분');
+    has(a.after(5), '경과 1시간 45분');
+  },
+  'PC: 패널을 조회 20분 뒤에 열면 요청 기록의 조회 시각을 쓴다'() {
+    const entries = [{ name: 'https://test.pweb.kr/discount/registration/listForDiscount', responseEnd: 40 * 60000 }];
+    has(pc([car(1, 140)], applied(5), '1', entries).text(), '경과 2시간 40분', '부족 10분');
+  },
+  'PC: 적용 내역이 null 이면 추천하지 않고 기다린다'() {
+    const a = pc([car(1, 200)], null, '1');
+    has(a.text(), '대기'); hasNot(a.text(), '적용하세요');
+    a.win.dataSetDtl = []; has(a.after(0), '아래 주차권을 적용하세요');
+  },
+  async '모바일: 빈 배열은 할인 없음, 배열·JSON 문자열은 그대로 읽는다'() {
+    for (const [reply, want] of [[[], '커버 30분'], [applied(5, 3), '0원 완료'], [JSON.stringify(applied(5, 3)), '0원 완료']]) {
+      const a = mobile('4시간 10분', reply); await flush(); has(a.after(0), want);
+    }
+  },
+  async '모바일: 해석 못 하는 응답은 추천 없이 재시도 후 차단'() {
+    for (const reply of [null, '', "[{discountTypeId:'3'}]", {}]) {
+      const a = mobile('4시간 10분', reply); await flush();
+      let t = a.after(0); has(t, '대기'); hasNot(t, '적용하세요');
+      a.after(0.1); await flush(); t = a.after(0);
+      has(t, '사용 금지'); assert(a.stopped);
+    }
+  },
+  async '모바일: 한 번 실패한 뒤 정상 응답이 오면 이어서 계산한다'() {
+    const a = mobile('4시간 10분', null); await flush();
+    a.reply = { parkVisitCar: applied(5, 3) }; a.after(0.1); await flush(); has(a.after(0), '0원 완료');
+    a.after(0.1);
+  }
+};
+
+(async () => {
+  let failed = 0;
+  for (const [name, fn] of Object.entries(tests)) {
+    try { await fn(); console.log('✓ ' + name); }
+    catch (e) { failed++; console.log('✗ ' + name + '\n    ' + e.message); }
+  }
+  console.log(failed ? `${failed}개 실패` : `${Object.keys(tests).length}개 모두 통과`);
+  process.exitCode = failed ? 1 : 0;
+})();
