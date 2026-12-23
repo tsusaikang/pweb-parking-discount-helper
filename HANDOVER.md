@@ -5,8 +5,7 @@
 > 규칙·사양·문서 지도는 `CLAUDE.md`, 결정 경위는 `HISTORY.md`, 경과는 커밋 메시지.
 
 ## 지금 상태
-- v1.4.1(PC 경과시간·적용 내역 읽기 실패 수정, 계산 테스트 추가)은 `fix/v1.4.1` 브랜치에 있고 **아직 배포하지 않았다**.
-  `master` 에 합쳐 push 하면 배포된다.
+- 도구(app.js)의 마지막 변경은 PC 경과시간·적용 내역 읽기 실패 수정과 계산 테스트 추가(2026-12-23 배포 승인). 현재 버전은 `version.json`.
 - 배포: `master` = GitHub Pages(`https://tsusaikang.github.io/pweb-parking-discount-helper`).
 - 문서 관리는 project-knowledge 규칙 v2.1(CLAUDE.md 끝 규칙 블록·`tools/pk_docs.py`·이 칸 모양). 2026-12-01 `master` 에
   반영. 맥에는 커밋 훅이 들어가 있다.
@@ -21,7 +20,7 @@
 - `_headers` 삭제 여부(Cloudflare 용 잔재, 두어도 해 없음).
 - 네이버 서치어드바이저 등록을 할지(루트 저장소 `tsusaikang.github.io` 가 필요).
 - 설치 페이지 휴대폰 가독성(글자 크기·가로 넘침) 미점검.
-- `feature/userscript`·`docs-check-claude` 브랜치: 둘 다 `master` 에 들어 있고 더는 쓰지 않음. 그대로 둘지(삭제는
+- `feature/userscript`·`docs-check-claude`·`fix/v1.4.1` 브랜치: 모두 `master` 에 들어 있고 더는 쓰지 않음. 그대로 둘지(삭제는
   요청 시에만 — 클라우드 프록시로는 브랜치 삭제가 안 되니 소스트리나 GitHub 화면에서).
 
 ## 다음 시작점
