@@ -1,7 +1,7 @@
 # pweb 주차할인 계산기 지금 상태
 <!-- project-knowledge 상태 문서: 날짜나 세션 이름의 절을 만들지 않는다. 아래 칸을 고쳐 쓴다. 경과는 커밋 메시지로 -->
 
-> 내용 기준일 **2026-12-01** (KST).
+> 내용 기준일 **2026-12-23** (KST).
 > 규칙·사양·문서 지도는 `CLAUDE.md`, 결정 경위는 `HISTORY.md`, 경과는 커밋 메시지.
 
 ## 지금 상태
@@ -9,7 +9,7 @@
 - 배포: `master` = GitHub Pages(`https://tsusaikang.github.io/pweb-parking-discount-helper`).
 - 문서 관리는 project-knowledge 규칙 v2.1(CLAUDE.md 끝 규칙 블록·`tools/pk_docs.py`·이 칸 모양). 2026-12-01 `master` 에
   반영. 맥에는 커밋 훅이 들어가 있다.
-- push 는 cowork-git-push 스킬(맥에서 커밋 → 번들 → 클라우드에서 push). → CLAUDE.md "공개 배포·버전 체계"
+- push: 소스트리·맥의 Claude Code 는 SSH 로 바로, Cowork 세션은 cowork-git-push 스킬(맥에서 커밋 → 번들 → 클라우드에서 push). → CLAUDE.md "공개 배포·버전 체계"
 
 ## 열린 항목
 - 설치 페이지·README 문구만 고친 커밋의 버전 처리 — 미정(올린다면 v1.4.1 로 3곳).

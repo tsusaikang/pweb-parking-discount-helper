@@ -117,9 +117,9 @@ semver 로 올리고 push.**(`check` 가 셋을 대조. 현재 버전은 `versio
 **Cowork 세션에서 push 하는 법 (2026-12-01 사용자 결정)**: 커밋은 맥 연결 폴더에서 하고, push 는
 **cowork-git-push 스킬**로 한다 — 올릴 커밋을 번들로 묶어 클라우드로 옮긴 뒤 클라우드의 GitHub 프록시로 push.
 클라우드 clone 에서 직접 커밋하지 않는다. 이 저장소의 리모트 이름은 `origin` 이 아니라 **`github`** 다(스킬의
-`origin` 자리에 `github`). 맥의 `github` 리모트는 토큰 내장 HTTPS 주소(url·pushurl 둘 다)로 남아 있어 소스트리가
-그대로 쓴다 — PAT(fine-grained, 이 저장소 contents 쓰기)가 만료되면 소스트리를 위해 `git remote set-url github` +
-`set-url --push` 둘 다 갱신. 원격 주소는 출력하지 않는다(토큰이 들어 있음). Cowork 의 device_bash VM 은 파일 삭제가
+`origin` 자리에 `github`). 맥의 `github` 리모트는 SSH 주소
+(`git@github.com:tsusaikang/pweb-parking-discount-helper.git`)이고, 소스트리와 맥에서 도는 Claude Code 는 맥의 SSH 키로
+바로 push 한다. 원격 주소에 토큰을 넣지 않는다. Cowork 의 device_bash VM 은 파일 삭제가
 기본 금지라 git 이 lock 파일을 못 지운다 — 읽기용 확인은 `git --no-optional-locks status`, 커밋 전에 연결 폴더
 삭제 권한을 한 번 받는다.
 
