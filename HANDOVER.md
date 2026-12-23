@@ -5,14 +5,14 @@
 > 규칙·사양·문서 지도는 `CLAUDE.md`, 결정 경위는 `HISTORY.md`, 경과는 커밋 메시지.
 
 ## 지금 상태
-- 도구(app.js)의 마지막 변경은 PC 경과시간·적용 내역 읽기 실패 수정과 계산 테스트 추가(2026-12-23 배포 승인). 현재 버전은 `version.json`.
+- 도구(app.js)의 마지막 변경은 주말 무료2시간권 인식. 현재 버전은 `version.json`.
 - 배포: `master` = GitHub Pages(`https://tsusaikang.github.io/pweb-parking-discount-helper`).
 - 문서 관리는 project-knowledge 규칙 v2.1(CLAUDE.md 끝 규칙 블록·`tools/pk_docs.py`·이 칸 모양). 2026-12-01 `master` 에
   반영. 맥에는 커밋 훅이 들어가 있다.
 - push: 소스트리·맥의 Claude Code 는 SSH 로 바로, Cowork 세션은 cowork-git-push 스킬(맥에서 커밋 → 번들 → 클라우드에서 push). → CLAUDE.md "공개 배포·버전 체계"
 
 ## 열린 항목
-- 무료2시간(평일)권을 주말·공휴일에도 쓸 수 있는지 — 사용자 확인 필요. 못 쓰면 그날은 추천에서 빼야 한다.
+- 주말 화면에서 무료2시간권의 id 와 적용 내역 표시를 한 번 확인(평일에는 볼 수 없음). 공휴일 표기도 미확인.
 - 다른 건물의 할인권 종류·가격이 `TICKETS` 와 달라도 감지하지 못한다. 사이트 응답 `listDiscountType`(PC 화면에선 할인
   버튼의 `price`·`time` 속성)과 대조하면 막을 수 있다.
 - 모바일 북마클릿을 페이지를 연 지 한참 뒤에 누르면 경과가 짧게 나올 가능성 — 모바일 화면에서 확인 필요.
@@ -20,7 +20,7 @@
 - `_headers` 삭제 여부(Cloudflare 용 잔재, 두어도 해 없음).
 - 네이버 서치어드바이저 등록을 할지(루트 저장소 `tsusaikang.github.io` 가 필요).
 - 설치 페이지 휴대폰 가독성(글자 크기·가로 넘침) 미점검.
-- `feature/userscript`·`docs-check-claude`·`fix/v1.4.1` 브랜치: 모두 `master` 에 들어 있고 더는 쓰지 않음. 그대로 둘지(삭제는
+- `feature/userscript`·`docs-check-claude`·`fix/v1.4.1`·`fix/v1.4.2` 브랜치: 모두 `master` 에 들어 있고 더는 쓰지 않음. 그대로 둘지(삭제는
   요청 시에만 — 클라우드 프록시로는 브랜치 삭제가 안 되니 소스트리나 GitHub 화면에서).
 
 ## 다음 시작점

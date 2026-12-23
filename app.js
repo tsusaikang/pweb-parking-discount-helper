@@ -23,7 +23,7 @@
  * ▼ 주차장 규칙이 다르면 BASE_FREE 와 TICKETS 만 고치면 된다 ▼
  */
 (function () {
-  var VERSION = '1.4.1'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
+  var VERSION = '1.4.2'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
   var HOME = 'https://tsusaikang.github.io/pweb-parking-discount-helper/'; // 설치·안내 페이지
   var BASE_FREE = 30; // 기본 무료 주차시간(분)
   // 출차 여유(분) — 자리에서 일어나 차까지 걸어가 출구 차단기를 통과하기까지.
@@ -34,7 +34,7 @@
   //   **지연된 500원**이라 기댓값상 손해. 30분권이 500원이라 초과분 단가도 같다.
   var EXIT_BUFFER = 15;
   var TICKETS = [     // id = 사이트 discountTypeId
-    { id: '5', m: 120,  p: 0,     n: '무료2시간' }, // 평일 · 1회 한정
+    { id: '5', m: 120,  p: 0,     n: '무료2시간' }, // 1회 한정 · 주말엔 사이트 이름이 (주말)로 바뀐다
     { id: '1', m: 30,   p: 500,   n: '30분권' },
     { id: '2', m: 60,   p: 1000,  n: '1시간권' },
     { id: '3', m: 240,  p: 4000,  n: '4시간권' },
@@ -44,6 +44,14 @@
   var PAID = TICKETS.filter(function (t) { return t.p > 0; });
   var byId = {};
   TICKETS.forEach(function (t) { byId[t.id] = t; });
+  // 적용 내역 한 건의 권종 id. 무료2시간은 주말에 "(주말)"로 표기된다(2026-12-23 사용자 확인). 그때 사이트가
+  // 다른 id 를 쓰더라도 같은 권으로 본다 — 안 그러면 이미 넣은 무료권을 또 넣으라고 하게 된다.
+  function ticketId(a) {
+    var id = String(a.discountTypeId);
+    if (!byId[id] && /^\s*무료\s*2\s*시간/.test(a.discount_name || '') &&
+        parseFloat(a.dc_time) === byId[FREE_ID].m) return FREE_ID;
+    return id;
+  }
 
   // 화면 모드
   var ON_PWEB = /(^|\.)pweb\.kr$/i.test(location.hostname);
@@ -333,7 +341,7 @@
       var dt = document.getElementById('differentTime');
       rawE = parseDT(dt ? (dt.value || dt.textContent) : '');
       appliedRaw = M.applied.map(function (a) {
-        return { typeId: String(a.discountTypeId), name: a.discount_name, min: parseFloat(a.dc_time) || 0 };
+        return { typeId: ticketId(a), name: a.discount_name, min: parseFloat(a.dc_time) || 0 };
       });
     } else {
       var mst = window.dataSetMst,
@@ -348,7 +356,7 @@
                     : parseDT((document.getElementById('differentTime') || {}).textContent);
       if (carRow) readAt = L.at;
       appliedRaw = window.dataSetDtl.map(function (a) {
-        return { typeId: String(a.discountTypeId), name: a.discount_name, min: parseFloat(a.dc_time) || 0 };
+        return { typeId: ticketId(a), name: a.discount_name, min: parseFloat(a.dc_time) || 0 };
       });
     }
     if (rawE == null || isNaN(rawE)) { waiting('경과시간을 읽는 중…'); return; }

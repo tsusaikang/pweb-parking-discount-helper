@@ -95,6 +95,21 @@ const tests = {
     const entries = [{ name: 'https://test.pweb.kr/discount/registration/listForDiscount', responseEnd: 40 * 60000 }];
     has(pc([car(1, 140)], applied(5), '1', entries).text(), '경과 2시간 40분', '부족 10분');
   },
+  async '주말 표기 무료2시간: id 가 같든 다르든 같은 권으로 보고 다시 추천하지 않는다'() {
+    for (const id of ['5', '6']) {
+      const wk = [{ discountTypeId: id, dc_time: '120.0', discount_name: '무료2시간(주말)' }];
+      const a = mobile('3시간 20분', wk); await flush();
+      for (const t of [pc([car(1, 200)], wk, '1').text(), a.after(0)]) {
+        has(t, '부족 50분', '무료2시간 1장 120분 · 0원 ✓ 적용됨', '예상 비용 1,500원');
+        hasNot(t, '· 0원 적용 필요');
+      }
+      hasNot(pc([car(1, 100)], wk.concat(applied(1)), '1').text(), '무료2시간 1장 120분 · 0원 적용 필요');
+    }
+  },
+  '이름이 달라 모르는 권은 무료2시간으로 바꿔 보지 않는다'() {
+    const t = pc([car(1, 200)], [{ discountTypeId: '9', dc_time: '60', discount_name: '행사할인' }], '1').text();
+    has(t, '커버 1시간 30분', '무료2시간 1장 120분 · 0원 적용 필요');
+  },
   'PC: 적용 내역이 null 이면 추천하지 않고 기다린다'() {
     const a = pc([car(1, 200)], null, '1');
     has(a.text(), '대기'); hasNot(a.text(), '적용하세요');
