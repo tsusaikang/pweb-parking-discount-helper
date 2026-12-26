@@ -171,12 +171,18 @@
     <div class="sstep">
       <div class="st"><span class="stn">2</span>확장 설정 — “사용자 스크립트 허용” 켜기 <span style="color:#c0392b">(필수)</span></div>
       <ol style="margin:0">
-        <li>주소창에 <code>edge://extensions</code>(크롬은 <code>chrome://extensions</code>) 입력</li>
-        <li><b>내 확장</b>에서 <b>Tampermonkey</b> → <b>세부 정보</b> 클릭</li>
+        <li>확장 관리 화면 열기<br>
+          · <b>크롬</b>: 오른쪽 위 <b>⋮</b> → <b>확장 프로그램</b> → <b>확장 프로그램 관리</b><br>
+          · <b>엣지</b>: 주소창 오른쪽 <b>퍼즐 모양 아이콘</b> → <b>확장 관리</b></li>
+        <li><b>Tampermonkey</b>가 꺼져 있으면 스위치를 켜고, <b>세부 정보</b> 클릭</li>
         <li><b>“사용자 스크립트 허용”</b> 토글을 <b>ON</b> (항목이 없는 구버전은 “개발자 모드”를 켜세요)</li>
       </ol>
+      <p class="muted" style="margin:8px 0 0">메뉴를 못 찾겠으면 아래 주소를 복사해 주소창에 붙여넣어도 같은 화면이 열립니다.
+        (브라우저가 막아 두어 링크로는 열 수 없습니다.)<br>
+        <button type="button" class="copy addr" data-copy="chrome://extensions">📋 크롬용 주소 복사</button>
+        <button type="button" class="copy addr" data-copy="edge://extensions">📋 엣지용 주소 복사</button></p>
       <div class="stwarn">⚠️ 이걸 안 켜면 설치돼도 <b>아무 반응 없이 조용히 동작하지 않습니다</b>(브라우저 보안 규격).
-        <b>토글을 켠 뒤에는 Edge를 완전히 종료했다가 다시 켜세요</b> — 그래야 적용됩니다(창 새로고침만으론 부족).</div>
+        <b>토글을 켠 뒤에는 브라우저를 완전히 종료했다가 다시 켜세요</b> — 그래야 적용됩니다(창 새로고침만으론 부족).</div>
     </div>
 
     <div class="sstep">
@@ -607,6 +613,20 @@
     pick(/iPhone|iPad|iPod/.test(br) || (/Macintosh/.test(br) && navigator.maxTouchPoints > 1) ? 'iphone'
       : /Android/.test(br) ? (/EdgA|Firefox/.test(br) ? 'aext' : 'achrome') : 'pc');
     document.getElementById('pick').hidden = false;
+    // 확장 관리 주소(chrome://·edge://)는 웹페이지에서 열 수 없어 복사만 해 준다
+    document.querySelectorAll('.addr').forEach(function (b) {
+      var label = b.textContent;
+      b.onclick = function () {
+        var url = b.getAttribute('data-copy');
+        function done() { b.textContent = '복사됨 ✓ 주소창에 붙여넣으세요'; setTimeout(function () { b.textContent = label; }, 4000); }
+        function manual() {
+          var t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select();
+          var ok = document.execCommand('copy'); t.remove();
+          if (ok) done(); else b.textContent = '직접 입력하세요: ' + url;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, manual); else manual();
+      };
+    });
     document.getElementById('copyBtn').onclick = function () {
       var btn = this, t = document.getElementById('raw');
       function ok() { btn.textContent = '복사됨 ✓ 이제 북마크 URL 칸에 붙여넣으세요'; }
