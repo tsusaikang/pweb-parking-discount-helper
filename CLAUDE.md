@@ -107,10 +107,11 @@ index.html 을 `https://tsusaikang.github.io/pweb-parking-discount-helper` 에 �
 GitHub Pages 가 기본 허용). `_headers` 는 Cloudflare 용 잔재라 GitHub Pages 에선 쓰이지 않는다.
 
 **버전 체계 (semver, 2026-07-22 확정)**: `app.js` `VERSION` 상수 = `version.json` = index.html 이력 최상단 =
-같은 `v대.중.소`. 도크 하단(데스크톱 푸터·모바일 푸터)에 `v'+VERSION` 으로 표시하고, 설치 페이지 h1 배지는
+같은 `v대.중.소`. 패널 하단에 버전과 배포일(`RELEASED` = 이력 최상단 날짜, `tools/test-calc.js` 가 대조)을 표시하고 누르면
+설치 페이지 `#changes` 를 연다 — 사용자가 기기마다 반영 여부를 확인하는 자리다. 브라우저에 아무것도 저장하지 않는다. 설치 페이지 h1 배지는
 `version.json` 을 fetch 해 표시한다. 규칙(도구 app.js 기준): 대=쓰는 방식 변화, 중=새 기능, 소=도구의 버그·문구·UI.
 **배포 절차: app.js 를 바꾸면 `app.js VERSION`·`version.json`·index.html 이력 항목 3곳을 같은
-semver 로 올리고 push.**(`check` 가 셋을 대조. 현재 버전은 `version.json` 에서 본다 — 다른 문서에 옮겨 적지 않는다.) app.js 는 version.json 을 fetch 하지 않는다 — 로더가 늘 최신 app.js 를 받으므로
+semver 로 올리고, `RELEASED` 와 이력 날짜를 배포일로 맞춰 push.**(`check` 가 셋을 대조. 현재 버전은 `version.json` 에서 본다 — 다른 문서에 옮겨 적지 않는다.) app.js 는 version.json 을 fetch 하지 않는다 — 로더가 늘 최신 app.js 를 받으므로
 구버전 배너 로직을 두지 않는다(옛 내장형 북마클릿만 version.json 을 읽는다 — "산출물"). 버전은 도구(app.js)의
 변경에 붙는다: 운영 문서만 고친 커밋은 올리지 않고, **설치 페이지·README 문구만 고친 경우의 처리는 미정**
 (HANDOVER.md 「열린 항목」). push 뒤 배포 확인은 GitHub Actions 의 `pages-build-deployment` 런이 그 커밋으로
@@ -157,6 +158,8 @@ semver 로 올리고 push.**(`check` 가 셋을 대조. 현재 버전은 `versio
 - 데스크톱 크롬·엣지는 MV3 보안 규격상 확장 상세의 **"사용자 스크립트 허용"**
   토글(구버전은 "개발자 모드")을 켜야 실행된다. 안 켜면 설치는 되는데 조용히
   동작하지 않음. **토글 후 Edge 완전 재시작 필수**(실사용에서 확인).
+- index.html 은 접속한 기기(PC / 안드로이드 크롬 / 안드로이드 Edge·Firefox / 아이폰)를 짐작해 `data-for` 가 맞는
+  설치 방법만 보여 준다(버튼으로 변경·전체 보기). 기기별 설명을 추가하면 `data-for` 를 붙인다. 카톡 등 인앱 화면이면 안내를 띄운다.
 - index.html 의 PC 설치 안내는 **3단계 카드(.sstep)** — ①확장 설치(Edge·Chrome 스토어 직링크 버튼)
   ②확장 설정("사용자 스크립트 허용" ON + Edge 재시작) ③초록 버튼으로 스크립트 설치.
   Tampermonkey **미설치 상태에선 `edge://extensions` 목록에 안 뜨므로** ①은 스토어 직링크여야 한다.

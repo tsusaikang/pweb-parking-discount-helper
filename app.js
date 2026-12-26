@@ -23,7 +23,8 @@
  * ▼ 주차장 규칙이 다르면 BASE_FREE 와 TICKETS 만 고치면 된다 ▼
  */
 (function () {
-  var VERSION = '1.4.2'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
+  var VERSION = '1.4.3'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
+  var RELEASED = '2026-12-26'; // 이 버전의 배포일. index.html 버전 이력 최상단 날짜와 같게 둔다
   var HOME = 'https://tsusaikang.github.io/pweb-parking-discount-helper/'; // 설치·안내 페이지
   var BASE_FREE = 30; // 기본 무료 주차시간(분)
   // 출차 여유(분) — 자리에서 일어나 차까지 걸어가 출구 차단기를 통과하기까지.
@@ -564,6 +565,8 @@
   var dockRender = Math.min(130, Math.max(86, (window.innerWidth || 400) * 0.23)); // 화면상 실제 폭
   var DOCKW = Math.round(dockRender / Z); // zoom 반영한 style 폭
 
+  // 본체를 실행할 때마다 새로 받으므로, 여기 보이는 버전·배포일이 곧 이 기기에서 실제로 도는 버전이다.
+  var REL = +RELEASED.slice(5, 7) + '월 ' + +RELEASED.slice(8) + '일';
   var p = document.createElement('div');
   p.id = '__pk_panel';
   p.style.cssText = (MOBILE
@@ -579,14 +582,15 @@
       '<div id="__pk_body" style="padding:9px 5px"></div>' +
       '<div id="__pk_foot" style="padding:5px 4px;text-align:center;border-top:1px solid rgba(0,0,0,.08)">' +
       '<span id="__pk_home" style="cursor:pointer;color:#2b6cb0;font-weight:700;font-size:11px">ℹ️ 설치·안내</span>' +
-      '<div style="color:#aaa;font-size:10px;margin-top:2px">v' + VERSION + '</div></div>'
+      '<div id="__pk_ver" style="cursor:pointer;margin-top:6px;line-height:1.3;color:#374151"><b style="font-size:13px">v' + VERSION + '</b>' +
+      '<div style="font-size:11px">' + REL + ' 배포</div></div></div>'
     : '<div id="__pk_head" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#6b7280;color:#fff;border-radius:12px 12px 0 0;cursor:move;transition:background .3s">' +
       '<b>pweb 주차할인 계산기</b><span style="display:flex;align-items:center;gap:10px">' +
       '<span id="__pk_status" style="font-weight:700">대기</span>' +
       '<span id="__pk_min" style="cursor:pointer;font-size:16px;padding:2px 6px">▾</span>' +
       '<span id="__pk_x" style="cursor:pointer;font-size:16px;padding:2px 6px">✕</span></span></div>' +
       '<div id="__pk_body" style="padding:12px"></div>' +
-      '<div id="__pk_foot" style="padding:6px 12px;color:#999;border-top:1px solid #eee">1초마다 자동 갱신 · 기본무료 ' + BASE_FREE + '분 · 출차여유 ' + EXIT_BUFFER + '분 반영 · v' + VERSION + '<br><span id="__pk_home" style="cursor:pointer;color:#2b6cb0;font-weight:700">ℹ️ 설치·사용 안내 페이지 열기</span> · 문의: tsusai@msn.com</div>';
+      '<div id="__pk_foot" style="padding:6px 12px;color:#999;border-top:1px solid #eee">1초마다 자동 갱신 · 기본무료 ' + BASE_FREE + '분 · 출차여유 ' + EXIT_BUFFER + '분 반영<br><span id="__pk_ver" style="cursor:pointer;color:#374151"><b>v' + VERSION + '</b> · ' + REL + ' 배포</span> · <span id="__pk_home" style="cursor:pointer;color:#2b6cb0;font-weight:700">ℹ️ 설치·안내</span><br>문의: tsusai@msn.com</div>';
   document.body.appendChild(p);
 
   // 모바일: 도크 폭만큼 본문 오른쪽 여백을 만들어 가려지는 영역이 없게 한다. 닫으면 원복.
@@ -616,6 +620,11 @@
   var homeEl = document.getElementById('__pk_home');
   if (homeEl) homeEl.onclick = function () {
     try { window.open(HOME, '_blank', 'noopener'); } catch (e) { location.href = HOME; }
+  };
+  // 버전을 누르면 안내 페이지의 버전 이력(바뀐 내용)을 연다
+  var verEl = document.getElementById('__pk_ver');
+  if (verEl) verEl.onclick = function () {
+    try { window.open(HOME + '#changes', '_blank', 'noopener'); } catch (e) { location.href = HOME + '#changes'; }
   };
 
   // 접기/펴기 — 모바일 도크는 얇은 띠(상태색만 보임)로, 데스크톱은 헤더만 남긴다

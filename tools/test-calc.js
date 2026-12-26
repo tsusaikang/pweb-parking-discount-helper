@@ -110,6 +110,12 @@ const tests = {
     const t = pc([car(1, 200)], [{ discountTypeId: '9', dc_time: '60', discount_name: '행사할인' }], '1').text();
     has(t, '커버 1시간 30분', '무료2시간 1장 120분 · 0원 적용 필요');
   },
+  '패널의 버전·배포일이 설치 페이지 버전 이력 최상단과 같다'() {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const top = /class="vtag">v([\d.]+)<\/span><span class="vdate">([\d-]+)</.exec(html);
+    assert.strictEqual(/VERSION = '([^']+)'/.exec(SRC)[1], top[1]);
+    assert.strictEqual(/RELEASED = '([^']+)'/.exec(SRC)[1], top[2]);
+  },
   'PC: 적용 내역이 null 이면 추천하지 않고 기다린다'() {
     const a = pc([car(1, 200)], null, '1');
     has(a.text(), '대기'); hasNot(a.text(), '적용하세요');
