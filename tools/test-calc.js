@@ -120,6 +120,16 @@ const tests = {
     has(short, '부족 1시간 30분', '무료2시간 1장 120분 · 0원 적용 필요', '1장 2880분 ✓ 적용됨');
     const a = mobile('27시간 30분', ptn); await flush(); has(a.after(0), '0원', '주말권');
   },
+  '제휴주말권이 있는 차: 합산해서 모자란 만큼만 추천하고, 빼라는 안내는 하지 않는다'() {
+    const ptn = { discountTypeId: '10', dc_time: '2880.0', discount_name: '제휴주말권' };
+    has(pc([car(1, 3000)], [ptn].concat(applied(5)), '1').text(), '30분 남음', '사이트에 적힌 48시간 0분으로 계산', '제휴주말권 1장');
+    has(pc([car(1, 3100)], [ptn].concat(applied(5)), '1').text(), '부족 1시간 10분', '예상 비용 1,500원');
+    const t = pc([car(1, 100)], [ptn].concat(applied(2)), '1').text();
+    hasNot(t, '절약'); hasNot(t, '적용 필요');
+    has(t, '12/25 '); // 12/23 14:00 + 49시간 50분
+    hasNot(pc([car(1, 100)], applied(5), '1').text(), '이용 시간');
+    hasNot(pc([car(1, 100)], applied(5), '1').text(), '12/23');
+  },
   '패널의 버전·배포일이 설치 페이지 버전 이력 최상단과 같다'() {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const top = /class="vtag">v([\d.]+)<\/span><span class="vdate">([\d-]+)</.exec(html);

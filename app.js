@@ -23,7 +23,7 @@
  * ▼ 주차장 규칙이 다르면 BASE_FREE 와 TICKETS 만 고치면 된다 ▼
  */
 (function () {
-  var VERSION = '1.4.4'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
+  var VERSION = '1.4.5'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
   var RELEASED = '2026-12-27'; // 이 버전의 배포일. index.html 버전 이력 최상단 날짜와 같게 둔다
   var HOME = 'https://tsusaikang.github.io/pweb-parking-discount-helper/'; // 설치·안내 페이지
   var BASE_FREE = 30; // 기본 무료 주차시간(분)
@@ -94,6 +94,8 @@
   // "최종 조합"이 아니라 **현재 적용분과의 차이(뭘 빼고/뭘 넣어라)** 를 돌려준다
   // (2026-07-22 사용자 요청 — 이미 있는 권을 다시 "적용 필요"로 보여주면 헷갈림).
   function overApplied(elapsed, counts) {
+    // 목록에 없는 할인(제휴주말권 등)이 있으면 실제 이용 조건을 모르므로 유료권을 빼라고 권하지 않는다.
+    if (Object.keys(counts).some(function (id) { return !byId[id]; })) return null;
     var curPaid = 0;
     Object.keys(counts).forEach(function (id) {
       if (byId[id] && byId[id].p > 0) curPaid += counts[id] * byId[id].p;
@@ -129,9 +131,10 @@
     var h = Math.floor(min / 60), m = min % 60;
     return (h ? h + '시간 ' : '') + m + '분';
   }
-  function clock(ms) {
-    var d = new Date(ms);
-    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  function clock(ms) { // 오늘이 아니면 날짜도 붙인다 (48시간권이면 내일·모레가 된다)
+    var d = new Date(ms), today = new Date(Date.now()).toDateString() === d.toDateString();
+    return (today ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ') +
+      ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
   }
   function parseDT(t) { // "6시간 20분" / "6:20" → 분
     if (!t) return null;
@@ -415,6 +418,8 @@
       var appliedChips = Object.keys(counts).map(function (id) {
         return mchip(byId[id] || other[id], counts[id], true);
       }).join('');
+      if (Object.keys(other).length) appliedChips +=
+        '<div style="font-size:11px;color:#8a5a00;text-align:center;line-height:1.35">구매처의<br>이용 시간도<br>확인하세요</div>';
       var mh;
       if (margin >= 0) {
         var mC = soon
@@ -490,6 +495,11 @@
     var appliedCards = Object.keys(counts).map(function (id) {
       return card(byId[id] || other[id], counts[id], 'applied');
     }).join('');
+    // 목록에 없는 할인은 사이트에 적힌 시간만 안다. 구매처가 정한 종료 시각이 따로 있는지는 화면에 나오지 않는다.
+    Object.keys(other).forEach(function (id) {
+      appliedCards += '<div style="font-size:12px;color:#8a5a00;margin:2px 0 6px">' + other[id].n + ': 사이트에 적힌 ' + fmt(other[id].total) +
+        '으로 계산했습니다. 구매처가 정한 이용 시간이 따로 있으면 더 일찍 끝날 수 있습니다.</div>';
+    });
     if (appliedCards) appliedCards = '<div style="margin:8px 0 2px;font-weight:700;color:#555">현재 적용된 할인</div>' + appliedCards;
 
     if (margin >= 0) {
