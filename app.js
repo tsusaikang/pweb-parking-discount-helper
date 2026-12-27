@@ -55,6 +55,12 @@
     return id;
   }
 
+  // 제휴주말권(모두의주차장 "2일 연박권"으로 추정). 사이트에는 2,880분으로 적히지만 판매 안내는 "이용일 입차 ~ 익일
+  // 23:59"라, 0원이라고 잘못 안심시키지 않도록 짧은 쪽(입차 다음 날 자정)까지만 덮는 것으로 본다 (2026-12-27).
+  function isWeekendPass(a) {
+    return !byId[a.typeId] && a.min === 2880 && /^\s*제휴\s*주말/.test(a.name || '');
+  }
+
   // 화면 모드
   var ON_PWEB = /(^|\.)pweb\.kr$/i.test(location.hostname);
   // jQuery Mobile 마커 — 모바일 조회 화면 등이 PC 경로(/discount/registration…)와
@@ -377,18 +383,21 @@
     if (carRow || rawE !== S.E) { S.E = rawE; S.seenAt = readAt; } // 사이트가 재조회하면 기준 갱신
     var elapsed = S.E + (now - S.seenAt) / 60000;     // 현재 경과(분, 실시간 보간)
 
-    var counts = {}, sum = 0, other = {};
+    var counts = {}, sum = 0, other = {}, pass = false;
+    var entry = new Date(now - elapsed * 60000);
+    var passMin = (new Date(entry.getFullYear(), entry.getMonth(), entry.getDate() + 2) - entry) / 60000; // 입차 ~ 다음 날 자정
     appliedRaw.forEach(function (a) {
       counts[a.typeId] = (counts[a.typeId] || 0) + 1;
-      sum += a.min;
+      if (isWeekendPass(a)) pass = true; else sum += a.min;
       if (!byId[a.typeId]) { // TICKETS 에 없는 할인(예: 제휴주말권) — 사이트의 이름·시간 그대로, 가격은 모르므로 비운다
-        var o = other[a.typeId] || (other[a.typeId] = { n: esc(a.name || '기타 할인'), total: 0 });
+        var o = other[a.typeId] || (other[a.typeId] = { n: esc(a.name || '기타 할인'), raw: a.name, total: 0 });
         o.total += a.min;
         o.m = o.total / counts[a.typeId];
       }
     });
 
-    var covered = BASE_FREE + sum, margin = covered - elapsed;
+    // 주말권의 끝은 정해진 시각이라 기본무료 30분을 더하지 않는다.
+    var covered = (pass ? passMin : BASE_FREE) + sum, margin = covered - elapsed;
     // 0원이긴 한데 여유가 출차 시간보다 짧은 상태 — 초록 ✓완료로 보이면 3분 남은 걸
     // 안심하고 넘기게 된다. 주황 "곧 만료" 로 구분한다 (2026-08-08 사용자 확정).
     var soon = margin >= 0 && margin < EXIT_BUFFER;
@@ -419,7 +428,8 @@
         return mchip(byId[id] || other[id], counts[id], true);
       }).join('');
       if (Object.keys(other).length) appliedChips +=
-        '<div style="font-size:11px;color:#8a5a00;text-align:center;line-height:1.35">구매처의<br>이용 시간도<br>확인하세요</div>';
+        '<div style="font-size:11px;color:#8a5a00;text-align:center;line-height:1.35">' + (pass
+          ? '입차 다음 날<br>자정까지로 계산<br>추가 할인은<br>관리실에 확인' : '구매처의<br>이용 시간도<br>확인하세요') + '</div>';
       var mh;
       if (margin >= 0) {
         var mC = soon
@@ -488,7 +498,7 @@
     var h = '';
     h += '<div style="font-size:15px;font-weight:700;margin-bottom:2px">' + carNo + '</div>';
     h += '<div style="color:#555;margin-bottom:8px">경과 <b>' + fmt(elapsed) + '</b> · 커버 <b>' + fmt(covered) +
-         '</b> <span style="color:#999">(기본무료 ' + BASE_FREE + '분 + 적용 할인)</span></div>';
+         '</b> <span style="color:#999">(' + (pass ? '제휴주말권 + 다른' : '기본무료 ' + BASE_FREE + '분 + 적용') + ' 할인)</span></div>';
 
     // 현재 "실제로 적용돼 있는" 할인 전부를 ✓카드로 (새로고침해도 그대로 보이게 — 2026-07-22
     // 버그 수정. 예전엔 패널 연 뒤 새로 적용된 것만 보여서 새로고침 시 사라졌다).
@@ -497,8 +507,10 @@
     }).join('');
     // 목록에 없는 할인은 사이트에 적힌 시간만 안다. 구매처가 정한 종료 시각이 따로 있는지는 화면에 나오지 않는다.
     Object.keys(other).forEach(function (id) {
-      appliedCards += '<div style="font-size:12px;color:#8a5a00;margin:2px 0 6px">' + other[id].n + ': 사이트에 적힌 ' + fmt(other[id].total) +
-        '으로 계산했습니다. 구매처가 정한 이용 시간이 따로 있으면 더 일찍 끝날 수 있습니다.</div>';
+      appliedCards += '<div style="font-size:12px;color:#8a5a00;margin:2px 0 6px">' + other[id].n + ': ' +
+        (isWeekendPass({ typeId: id, name: other[id].raw, min: other[id].m })
+          ? '모두의주차장 안내에 맞춰 입차 다음 날 자정까지로 계산했습니다. 다른 할인과 함께 쓸 수 없다고 안내돼 있으니, 할인을 추가하기 전에 주차 관리실에 확인하세요.'
+          : '사이트에 적힌 ' + fmt(other[id].total) + '으로 계산했습니다. 구매처가 정한 이용 시간이 따로 있으면 더 일찍 끝날 수 있습니다.') + '</div>';
     });
     if (appliedCards) appliedCards = '<div style="margin:8px 0 2px;font-weight:700;color:#555">현재 적용된 할인</div>' + appliedCards;
 

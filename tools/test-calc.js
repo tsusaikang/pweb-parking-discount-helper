@@ -5,6 +5,7 @@
  * 실제 사이트에는 접속하지 않는다. Node 내장 모듈만 쓴다.
  */
 'use strict';
+process.env.TZ = 'Asia/Seoul'; // 날짜가 걸린 계산이 있어 실행하는 컴퓨터의 시간대와 무관하게 한다
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 const T0 = Date.parse('2026-12-23T14:00:00+09:00');
@@ -111,24 +112,33 @@ const tests = {
     has(t, '커버 1시간 30분', '무료2시간 1장 120분 · 0원 적용 필요');
   },
   async '목록에 없는 할인도 사이트 이름으로 보여 주고 추천에는 쓰지 않는다'() {
-    const ptn = [{ discountTypeId: '10', dc_time: '2880.0', discount_name: '제휴<b>주말권' }];
+    const ptn = [{ discountTypeId: '10', dc_time: '2880.0', discount_name: '행사<b>주말권' }];
     const t = pc([car(1, 1650)], ptn, '1');
     has(t.text(), '0원 완료', '현재 적용된 할인', '1장 2880분 ✓ 적용됨');
-    has(t.els.__pk_body.innerHTML, '제휴&#60;b&#62;주말권'); // 이름은 글자로만 넣는다
+    has(t.els.__pk_body.innerHTML, '행사&#60;b&#62;주말권'); // 이름은 글자로만 넣는다
     hasNot(t.text(), 'NaN'); hasNot(t.text(), 'undefined');
     const short = pc([car(1, 3000)], ptn, '1').text();
     has(short, '부족 1시간 30분', '무료2시간 1장 120분 · 0원 적용 필요', '1장 2880분 ✓ 적용됨');
     const a = mobile('27시간 30분', ptn); await flush(); has(a.after(0), '0원', '주말권');
   },
-  '제휴주말권이 있는 차: 합산해서 모자란 만큼만 추천하고, 빼라는 안내는 하지 않는다'() {
+  async '제휴주말권: 입차 다음 날 자정까지만 덮고, 모자란 만큼 추천하고, 빼라고 하지 않는다'() {
     const ptn = { discountTypeId: '10', dc_time: '2880.0', discount_name: '제휴주말권' };
-    has(pc([car(1, 3000)], [ptn].concat(applied(5)), '1').text(), '30분 남음', '사이트에 적힌 48시간 0분으로 계산', '제휴주말권 1장');
-    has(pc([car(1, 3100)], [ptn].concat(applied(5)), '1').text(), '부족 1시간 10분', '예상 비용 1,500원');
+    // 지금은 12/23 14:00. 100분 전 입차 → 12/25 00:00 까지 = 34시간
     const t = pc([car(1, 100)], [ptn].concat(applied(2)), '1').text();
+    has(t, '35시간 0분 남음', '다음 날 자정까지로 계산', '관리실에 확인');
     hasNot(t, '절약'); hasNot(t, '적용 필요');
-    has(t, '12/25 '); // 12/23 14:00 + 49시간 50분
-    hasNot(pc([car(1, 100)], applied(5), '1').text(), '이용 시간');
-    hasNot(pc([car(1, 100)], applied(5), '1').text(), '12/23');
+    has(pc([car(1, 100)], [ptn], '1').text(), '34시간 0분 남음', '12/25 00:00 까지');
+    // 12/22 00:30 입차 → 12/24 00:00 까지 = 10시간. 48시간 30분으로 세면 11시간이 나온다
+    has(pc([car(1, 37.5 * 60)], [ptn], '1').text(), '10시간 0분 남음', '12/24 00:00 까지');
+    // 12/21 23:00 입차 → 12/23 00:00 까지, 14시간 부족
+    has(pc([car(1, 39 * 60)], [ptn].concat(applied(5)), '1').text(), '부족 12시간 0분');
+    const m = mobile('1시간 40분', [ptn]); await flush(); has(m.after(0), '34시간 0분', '입차 다음 날 자정까지로 계산');
+    hasNot(pc([car(1, 100)], applied(5), '1').text(), '자정');
+  },
+  '목록에 없는 다른 할인: 사이트에 적힌 시간으로 계산하고 구매처 확인을 안내한다'() {
+    const x = { discountTypeId: '11', dc_time: '600.0', discount_name: '행사권' };
+    has(pc([car(1, 100)], [x], '1').text(), '8시간 50분 남음', '사이트에 적힌 10시간 0분으로 계산');
+    hasNot(pc([car(1, 100)], [x].concat(applied(2)), '1').text(), '절약');
   },
   '패널의 버전·배포일이 설치 페이지 버전 이력 최상단과 같다'() {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
