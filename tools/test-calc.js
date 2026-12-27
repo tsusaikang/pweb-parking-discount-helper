@@ -95,9 +95,9 @@ const tests = {
     const entries = [{ name: 'https://test.pweb.kr/discount/registration/listForDiscount', responseEnd: 40 * 60000 }];
     has(pc([car(1, 140)], applied(5), '1', entries).text(), '경과 2시간 40분', '부족 10분');
   },
-  async '주말 표기 무료2시간: id 가 같든 다르든 같은 권으로 보고 다시 추천하지 않는다'() {
-    for (const id of ['5', '6']) {
-      const wk = [{ discountTypeId: id, dc_time: '120.0', discount_name: '무료2시간(주말)' }];
+  async '무료2시간: 평일 5번·주말 8번은 번호로, 모르는 번호는 이름으로 알아보고 다시 추천하지 않는다'() {
+    for (const [id, name] of [['5', '무료2시간(평일)'], ['8', '무료2시간(주말)'], ['8', '이름 바뀜'], ['6', '무료2시간(공휴일)']]) {
+      const wk = [{ discountTypeId: id, dc_time: '120.0', discount_name: name }];
       const a = mobile('3시간 20분', wk); await flush();
       for (const t of [pc([car(1, 200)], wk, '1').text(), a.after(0)]) {
         has(t, '부족 50분', '무료2시간 1장 120분 · 0원 ✓ 적용됨', '예상 비용 1,500원');

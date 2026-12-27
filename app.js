@@ -42,15 +42,16 @@
     { id: '4', m: 1440, p: 15000, n: '24시간권' }
   ];
   var FREE_ID = '5';
+  var FREE_WEEKEND_ID = '8'; // 주말의 무료2시간 번호 (2026-12-27 일요일 화면에서 확인)
   var PAID = TICKETS.filter(function (t) { return t.p > 0; });
   var byId = {};
   TICKETS.forEach(function (t) { byId[t.id] = t; });
-  // 적용 내역 한 건의 권종 id. 무료2시간은 주말에 "(주말)"로 표기된다(2026-12-23 사용자 확인). 그때 사이트가
-  // 다른 id 를 쓰더라도 같은 권으로 본다 — 안 그러면 이미 넣은 무료권을 또 넣으라고 하게 된다.
+  // 적용 내역 한 건의 권종 id. 무료2시간은 평일 5번, 주말 8번이라 하나(FREE_ID)로 합친다 — 안 그러면 이미 넣은
+  // 무료권을 또 넣으라고 하게 된다. 번호를 먼저 보고, 모르는 번호(공휴일·다른 건물)일 때만 이름으로 알아본다.
   function ticketId(a) {
     var id = String(a.discountTypeId);
-    if (!byId[id] && /^\s*무료\s*2\s*시간/.test(a.discount_name || '') &&
-        parseFloat(a.dc_time) === byId[FREE_ID].m) return FREE_ID;
+    if (!byId[id] && parseFloat(a.dc_time) === byId[FREE_ID].m &&
+        (id === FREE_WEEKEND_ID || /^\s*무료\s*2\s*시간/.test(a.discount_name || ''))) return FREE_ID;
     return id;
   }
 
