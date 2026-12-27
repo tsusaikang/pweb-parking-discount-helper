@@ -48,9 +48,9 @@ const pc = (mst, dtl, sel, entries) => open({
   pathname: '/discount/registration', entries, els: { peId: { value: sel } },
   win: { fncDoListMst: noop, fncDetailInfo: noop, dataSetMst: mst, dataSetDtl: dtl }
 });
-const mobile = (time, parkVisitCar) => open({
+const mobile = (time, parkVisitCar, touch) => open({ // touch: 휴대폰의 좁은 세로 패널로 그린다
   pathname: '/discount/doViewRegistrationDscnt/12/tok/20261223/0', reply: { parkVisitCar },
-  els: { differentTime: { value: time }, carNo: { value: 'CAR' } }, win: { fncGoDscnt: noop }
+  els: { differentTime: { value: time }, carNo: { value: 'CAR' } }, win: { fncGoDscnt: noop, matchMedia: () => ({ matches: !!touch }) }
 });
 const has = (text, ...parts) => parts.forEach((p) => assert(text.includes(p), `"${p}" 이(가) 없음: ${text}`));
 const hasNot = (text, p) => assert(!text.includes(p), `"${p}" 이(가) 있으면 안 됨: ${text}`);
@@ -125,19 +125,24 @@ const tests = {
     const ptn = { discountTypeId: '10', dc_time: '2880.0', discount_name: '제휴주말권' };
     // 지금은 12/23 14:00. 100분 전 입차 → 12/25 00:00 까지 = 34시간
     const t = pc([car(1, 100)], [ptn].concat(applied(2)), '1').text();
-    has(t, '35시간 0분 남음', '다음 날 자정까지로 계산', '관리실에 확인');
+    has(t, '35시간 0분 남음', '⚠️ 외부 할인', '다음 날 자정까지로 계산', '관리실에 확인');
     hasNot(t, '절약'); hasNot(t, '적용 필요');
     has(pc([car(1, 100)], [ptn], '1').text(), '34시간 0분 남음', '12/25 00:00 까지');
     // 12/22 00:30 입차 → 12/24 00:00 까지 = 10시간. 48시간 30분으로 세면 11시간이 나온다
     has(pc([car(1, 37.5 * 60)], [ptn], '1').text(), '10시간 0분 남음', '12/24 00:00 까지');
     // 12/21 23:00 입차 → 12/23 00:00 까지, 14시간 부족
     has(pc([car(1, 39 * 60)], [ptn].concat(applied(5)), '1').text(), '부족 12시간 0분');
-    const m = mobile('1시간 40분', [ptn]); await flush(); has(m.after(0), '34시간 0분', '입차 다음 날 자정까지로 계산');
+    const m = mobile('1시간 40분', [ptn], true); await flush(); has(m.after(0), '34시간 0분', '⚠️ 외부 할인', '다음 날 자정 까지로 계산', '관리실 확인');
     hasNot(pc([car(1, 100)], applied(5), '1').text(), '자정');
   },
-  '목록에 없는 다른 할인: 사이트에 적힌 시간으로 계산하고 구매처 확인을 안내한다'() {
-    const x = { discountTypeId: '11', dc_time: '600.0', discount_name: '행사권' };
-    has(pc([car(1, 100)], [x], '1').text(), '8시간 50분 남음', '사이트에 적힌 10시간 0분으로 계산');
+  async '목록에 없는 다른 할인: 사이트에 적힌 시간으로 계산하고 외부 할인이라고 안내한다'() {
+    const x = { discountTypeId: '11', dc_time: '600.0', discount_name: '행사권', name: '다른<회사' };
+    has(pc([car(1, 100)], [x], '1').text(), '8시간 50분 남음', '⚠️ 외부 할인', '사이트에 적힌 10시간 0분으로 계산', '등록: 다른&#60;회사', '관리실에 확인');
+    has(pc([car(1, 700)], [x], '1').text(), '⚠️ 외부 할인', '아래 주차권을 적용하세요');
+    const m = mobile('1시간 40분', [x], true); await flush(); has(m.after(0), '⚠️ 외부 할인', '실제 시간이 다를 수 있음', '관리실 확인');
+    const s = mobile('11시간 40분', [x], true); await flush(); const st = s.after(0);
+    has(st, '외부 할인', '적용하세요'); assert(st.indexOf('외부 할인') < st.indexOf('적용하세요'), '주의가 추천보다 먼저여야 함');
+    for (const id of [1, 2, 3, 4, 5]) hasNot(pc([car(1, 100)], applied(id).map((a) => Object.assign(a, { name: '다른회사' })), '1').text(), '외부 할인');
     hasNot(pc([car(1, 100)], [x].concat(applied(2)), '1').text(), '절약');
   },
   '패널의 버전·배포일이 설치 페이지 버전 이력 최상단과 같다'() {

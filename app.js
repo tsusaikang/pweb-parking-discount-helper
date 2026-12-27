@@ -23,7 +23,7 @@
  * ▼ 주차장 규칙이 다르면 BASE_FREE 와 TICKETS 만 고치면 된다 ▼
  */
 (function () {
-  var VERSION = '1.4.5'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
+  var VERSION = '1.4.6'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
   var RELEASED = '2026-12-27'; // 이 버전의 배포일. index.html 버전 이력 최상단 날짜와 같게 둔다
   var HOME = 'https://tsusaikang.github.io/pweb-parking-discount-helper/'; // 설치·안내 페이지
   var BASE_FREE = 30; // 기본 무료 주차시간(분)
@@ -356,7 +356,7 @@
       var dt = document.getElementById('differentTime');
       rawE = parseDT(dt ? (dt.value || dt.textContent) : '');
       appliedRaw = M.applied.map(function (a) {
-        return { typeId: ticketId(a), name: a.discount_name, min: parseFloat(a.dc_time) || 0 };
+        return { typeId: ticketId(a), name: a.discount_name, by: a.name, min: parseFloat(a.dc_time) || 0 };
       });
     } else {
       var mst = window.dataSetMst,
@@ -371,7 +371,7 @@
                     : parseDT((document.getElementById('differentTime') || {}).textContent);
       if (carRow) readAt = L.at;
       appliedRaw = window.dataSetDtl.map(function (a) {
-        return { typeId: ticketId(a), name: a.discount_name, min: parseFloat(a.dc_time) || 0 };
+        return { typeId: ticketId(a), name: a.discount_name, by: a.name, min: parseFloat(a.dc_time) || 0 };
       });
     }
     if (rawE == null || isNaN(rawE)) { waiting('경과시간을 읽는 중…'); return; }
@@ -390,7 +390,7 @@
       counts[a.typeId] = (counts[a.typeId] || 0) + 1;
       if (isWeekendPass(a)) pass = true; else sum += a.min;
       if (!byId[a.typeId]) { // TICKETS 에 없는 할인(예: 제휴주말권) — 사이트의 이름·시간 그대로, 가격은 모르므로 비운다
-        var o = other[a.typeId] || (other[a.typeId] = { n: esc(a.name || '기타 할인'), raw: a.name, total: 0 });
+        var o = other[a.typeId] || (other[a.typeId] = { n: esc(a.name || '기타 할인'), raw: a.name, by: esc(a.by || ''), total: 0 });
         o.total += a.min;
         o.m = o.total / counts[a.typeId];
       }
@@ -428,8 +428,9 @@
         return mchip(byId[id] || other[id], counts[id], true);
       }).join('');
       if (Object.keys(other).length) appliedChips +=
-        '<div style="font-size:11px;color:#8a5a00;text-align:center;line-height:1.35">' + (pass
-          ? '입차 다음 날<br>자정까지로 계산<br>추가 할인은<br>관리실에 확인' : '구매처의<br>이용 시간도<br>확인하세요') + '</div>';
+        '<div style="background:#fff4e0;border:1px solid #f0c36d;border-radius:8px;padding:6px 2px;margin-top:5px;font-size:11px;color:#6b4500;text-align:center;line-height:1.4">' +
+        '<b style="color:#8a4a00">⚠️ 외부 할인</b><br>' + (pass ? '다음 날 자정<br>까지로 계산' : '실제 시간이<br>다를 수 있음') +
+        '<br><b>추가 전에<br>관리실 확인</b></div>';
       var mh;
       if (margin >= 0) {
         var mC = soon
@@ -486,8 +487,8 @@
              '<div style="font-size:13px;font-weight:800;color:#96281b;margin-top:3px">부족</div>' +
              '<div style="font-size:17px;font-weight:800;color:#96281b;margin-top:9px;line-height:1.2">' + fmt(mShort) + '</div>' +
              '</div>';
-        mh += section('적용하세요', pendChips);
-        if (appliedChips) mh += section('이미 적용됨', appliedChips);
+        var pendSec = section('적용하세요', pendChips), doneSec = appliedChips ? section('이미 적용됨', appliedChips) : '';
+        mh += Object.keys(other).length ? doneSec + pendSec : pendSec + doneSec; // 외부 할인 주의를 추천보다 먼저 보게 한다
         mh += '<div style="text-align:center;color:#555;font-size:12px;margin-top:10px;line-height:1.55"><b>' +
               (mCombo.cost || 0).toLocaleString() + '원</b><br>적용 후<br>~<b>' + clock(now + mMargin * 60000) + '</b></div>';
       }
@@ -505,13 +506,19 @@
     var appliedCards = Object.keys(counts).map(function (id) {
       return card(byId[id] || other[id], counts[id], 'applied');
     }).join('');
-    // 목록에 없는 할인은 사이트에 적힌 시간만 안다. 구매처가 정한 종료 시각이 따로 있는지는 화면에 나오지 않는다.
-    Object.keys(other).forEach(function (id) {
-      appliedCards += '<div style="font-size:12px;color:#8a5a00;margin:2px 0 6px">' + other[id].n + ': ' +
-        (isWeekendPass({ typeId: id, name: other[id].raw, min: other[id].m })
-          ? '모두의주차장 안내에 맞춰 입차 다음 날 자정까지로 계산했습니다. 다른 할인과 함께 쓸 수 없다고 안내돼 있으니, 할인을 추가하기 전에 주차 관리실에 확인하세요.'
-          : '사이트에 적힌 ' + fmt(other[id].total) + '으로 계산했습니다. 구매처가 정한 이용 시간이 따로 있으면 더 일찍 끝날 수 있습니다.') + '</div>';
-    });
+    // 목록에 없는 할인은 다른 곳에서 등록한 것으로 보고, 실제 이용 조건을 모르니 추가 적용 전에 확인하게 한다.
+    var otherIds = Object.keys(other);
+    if (otherIds.length) appliedCards +=
+      '<div style="background:#fff4e0;border:1px solid #f0c36d;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:12px;line-height:1.5;color:#6b4500">' +
+      '<b style="font-size:13px;color:#8a4a00">⚠️ 외부 할인이 있습니다</b>' +
+      otherIds.map(function (id) {
+        var o = other[id];
+        return '<div style="margin-top:3px"><b>' + o.n + '</b>' + (o.by ? ' (등록: ' + o.by + ')' : '') + ' — ' +
+          (isWeekendPass({ typeId: id, name: o.raw, min: o.m })
+            ? '모두의주차장 안내에 맞춰 입차 다음 날 자정까지로 계산했습니다. 다른 할인과 함께 쓸 수 없다고 안내돼 있습니다.'
+            : '사이트에 적힌 ' + fmt(o.total) + '으로 계산했습니다. 실제 이용 시간이 다르거나 다른 할인과 함께 적용되지 않을 수 있습니다.') + '</div>';
+      }).join('') +
+      '<div style="margin-top:3px"><b>할인을 추가하기 전에 주차 관리실에 확인하세요.</b></div></div>';
     if (appliedCards) appliedCards = '<div style="margin:8px 0 2px;font-weight:700;color:#555">현재 적용된 할인</div>' + appliedCards;
 
     if (margin >= 0) {

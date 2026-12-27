@@ -24,7 +24,7 @@
 - `_headers` 삭제 여부(Cloudflare 용 잔재, 두어도 해 없음).
 - 네이버 서치어드바이저 등록을 할지(루트 저장소 `tsusaikang.github.io` 가 필요).
 - 설치 페이지 휴대폰 가독성(글자 크기·가로 넘침) 미점검.
-- `feature/userscript`·`docs-check-claude`·`fix/v1.4.1`·`fix/v1.4.2`·`fix/v1.4.3`·`fix/v1.4.4`·`fix/v1.4.5`·`docs/*` 브랜치: 모두 `master` 에 들어 있고 더는 쓰지 않음. 그대로 둘지(삭제는
+- `feature/userscript`·`docs-check-claude`·`fix/v1.4.1`·`fix/v1.4.2`·`fix/v1.4.3`·`fix/v1.4.4`·`fix/v1.4.5`·`fix/v1.4.6`·`docs/*` 브랜치: 모두 `master` 에 들어 있고 더는 쓰지 않음. 그대로 둘지(삭제는
   요청 시에만 — 클라우드 프록시로는 브랜치 삭제가 안 되니 소스트리나 GitHub 화면에서).
 
 ## 다음 시작점
