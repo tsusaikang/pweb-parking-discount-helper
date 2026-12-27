@@ -5,7 +5,7 @@
 > 규칙·사양·문서 지도는 `CLAUDE.md`, 결정 경위는 `HISTORY.md`, 경과는 커밋 메시지.
 
 ## 지금 상태
-- 도구(app.js)의 마지막 변경은 패널의 버전·배포일 표시. 현재 버전은 `version.json`.
+- 도구(app.js)의 마지막 변경은 목록에 없는 할인(제휴주말권 등)의 이름 표시. 현재 버전은 `version.json`.
 - 배포: `master` = GitHub Pages(`https://tsusaikang.github.io/pweb-parking-discount-helper`).
 - 문서 관리는 project-knowledge 규칙 v2.1(CLAUDE.md 끝 규칙 블록·`tools/pk_docs.py`·이 칸 모양). 2026-12-01 `master` 에
   반영. 맥에는 커밋 훅이 들어가 있다.
@@ -13,7 +13,8 @@
 
 ## 열린 항목
 - 평일인 공휴일에 무료2시간권이 (평일)·(주말) 중 무엇으로 나오는지 미확인.
-- `TICKETS` 에 없는 할인(예: id 10 `제휴주말권` 2,880분)은 여유 계산에는 들어가지만 패널의 「현재 적용된 할인」 카드에는 안 나온다.
+- 「절약 가능」 안내(`overApplied`)는 `TICKETS` 에 없는 할인(제휴주말권 등)이 덮는 시간을 빼지 않고 계산한다. 그런 할인과
+  유료권이 함께 적용된 차에서는 절약액이 적게 나오거나 무료2시간을 넣으라고 할 수 있다.
 - 다른 건물의 할인권 종류·가격이 `TICKETS` 와 달라도 감지하지 못한다. 사이트 응답 `listDiscountType`(PC 화면에선 할인
   버튼의 `price`·`time` 속성)과 대조하면 막을 수 있다.
 - 모바일 북마클릿을 페이지를 연 지 한참 뒤에 누르면 경과가 짧게 나올 가능성 — 모바일 화면에서 확인 필요.
@@ -21,7 +22,7 @@
 - `_headers` 삭제 여부(Cloudflare 용 잔재, 두어도 해 없음).
 - 네이버 서치어드바이저 등록을 할지(루트 저장소 `tsusaikang.github.io` 가 필요).
 - 설치 페이지 휴대폰 가독성(글자 크기·가로 넘침) 미점검.
-- `feature/userscript`·`docs-check-claude`·`fix/v1.4.1`·`fix/v1.4.2`·`fix/v1.4.3` 브랜치: 모두 `master` 에 들어 있고 더는 쓰지 않음. 그대로 둘지(삭제는
+- `feature/userscript`·`docs-check-claude`·`fix/v1.4.1`·`fix/v1.4.2`·`fix/v1.4.3`·`fix/v1.4.4`·`docs/*` 브랜치: 모두 `master` 에 들어 있고 더는 쓰지 않음. 그대로 둘지(삭제는
   요청 시에만 — 클라우드 프록시로는 브랜치 삭제가 안 되니 소스트리나 GitHub 화면에서).
 
 ## 다음 시작점

@@ -110,6 +110,16 @@ const tests = {
     const t = pc([car(1, 200)], [{ discountTypeId: '9', dc_time: '60', discount_name: '행사할인' }], '1').text();
     has(t, '커버 1시간 30분', '무료2시간 1장 120분 · 0원 적용 필요');
   },
+  async '목록에 없는 할인도 사이트 이름으로 보여 주고 추천에는 쓰지 않는다'() {
+    const ptn = [{ discountTypeId: '10', dc_time: '2880.0', discount_name: '제휴<b>주말권' }];
+    const t = pc([car(1, 1650)], ptn, '1');
+    has(t.text(), '0원 완료', '현재 적용된 할인', '1장 2880분 ✓ 적용됨');
+    has(t.els.__pk_body.innerHTML, '제휴&#60;b&#62;주말권'); // 이름은 글자로만 넣는다
+    hasNot(t.text(), 'NaN'); hasNot(t.text(), 'undefined');
+    const short = pc([car(1, 3000)], ptn, '1').text();
+    has(short, '부족 1시간 30분', '무료2시간 1장 120분 · 0원 적용 필요', '1장 2880분 ✓ 적용됨');
+    const a = mobile('27시간 30분', ptn); await flush(); has(a.after(0), '0원', '주말권');
+  },
   '패널의 버전·배포일이 설치 페이지 버전 이력 최상단과 같다'() {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const top = /class="vtag">v([\d.]+)<\/span><span class="vdate">([\d-]+)</.exec(html);

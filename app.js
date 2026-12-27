@@ -23,8 +23,8 @@
  * ▼ 주차장 규칙이 다르면 BASE_FREE 와 TICKETS 만 고치면 된다 ▼
  */
 (function () {
-  var VERSION = '1.4.3'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
-  var RELEASED = '2026-12-26'; // 이 버전의 배포일. index.html 버전 이력 최상단 날짜와 같게 둔다
+  var VERSION = '1.4.4'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
+  var RELEASED = '2026-12-27'; // 이 버전의 배포일. index.html 버전 이력 최상단 날짜와 같게 둔다
   var HOME = 'https://tsusaikang.github.io/pweb-parking-discount-helper/'; // 설치·안내 페이지
   var BASE_FREE = 30; // 기본 무료 주차시간(분)
   // 출차 여유(분) — 자리에서 일어나 차까지 걸어가 출구 차단기를 통과하기까지.
@@ -120,6 +120,9 @@
              hasAdd: Object.keys(add).length > 0 };
   }
 
+  function esc(s) { // 사이트에서 읽은 글자를 화면에 넣기 전에
+    return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+  }
   function fmt(min) {
     min = Math.max(0, Math.round(min));
     var h = Math.floor(min / 60), m = min % 60;
@@ -294,7 +297,8 @@
       C.badge + '">' + cnt + '장</span>';
     return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin:6px 0;border-radius:8px;' + C.style + '">' +
       '<div><b>' + t.n + '</b>' + chip +
-      '<span style="color:#888;margin-left:6px">' + (t.m * cnt) + '분 · ' + (t.p * cnt).toLocaleString() + '원</span></div>' +
+      '<span style="color:#888;margin-left:6px">' + (t.m * cnt) + '분' +
+      (t.p == null ? '' : ' · ' + (t.p * cnt).toLocaleString() + '원') + '</span></div>' +
       C.right + '</div>';
   }
 
@@ -369,10 +373,15 @@
     if (carRow || rawE !== S.E) { S.E = rawE; S.seenAt = readAt; } // 사이트가 재조회하면 기준 갱신
     var elapsed = S.E + (now - S.seenAt) / 60000;     // 현재 경과(분, 실시간 보간)
 
-    var counts = {}, sum = 0;
+    var counts = {}, sum = 0, other = {};
     appliedRaw.forEach(function (a) {
       counts[a.typeId] = (counts[a.typeId] || 0) + 1;
       sum += a.min;
+      if (!byId[a.typeId]) { // TICKETS 에 없는 할인(예: 제휴주말권) — 사이트의 이름·시간 그대로, 가격은 모르므로 비운다
+        var o = other[a.typeId] || (other[a.typeId] = { n: esc(a.name || '기타 할인'), total: 0 });
+        o.total += a.min;
+        o.m = o.total / counts[a.typeId];
+      }
     });
 
     var covered = BASE_FREE + sum, margin = covered - elapsed;
@@ -403,7 +412,7 @@
       };
       // 현재 적용된 할인 전부를 ✓칩으로 (PC 의 "적용된 할인" 표시에 해당)
       var appliedChips = Object.keys(counts).map(function (id) {
-        return byId[id] ? mchip(byId[id], counts[id], true) : '';
+        return mchip(byId[id] || other[id], counts[id], true);
       }).join('');
       var mh;
       if (margin >= 0) {
@@ -478,7 +487,7 @@
     // 현재 "실제로 적용돼 있는" 할인 전부를 ✓카드로 (새로고침해도 그대로 보이게 — 2026-07-22
     // 버그 수정. 예전엔 패널 연 뒤 새로 적용된 것만 보여서 새로고침 시 사라졌다).
     var appliedCards = Object.keys(counts).map(function (id) {
-      return byId[id] ? card(byId[id], counts[id], 'applied') : '';
+      return card(byId[id] || other[id], counts[id], 'applied');
     }).join('');
     if (appliedCards) appliedCards = '<div style="margin:8px 0 2px;font-weight:700;color:#555">현재 적용된 할인</div>' + appliedCards;
 
