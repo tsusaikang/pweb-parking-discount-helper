@@ -23,8 +23,8 @@
  * ▼ 주차장 규칙이 다르면 BASE_FREE 와 TICKETS 만 고치면 된다 ▼
  */
 (function () {
-  var VERSION = '1.4.6'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
-  var RELEASED = '2026-12-27'; // 이 버전의 배포일. index.html 버전 이력 최상단 날짜와 같게 둔다
+  var VERSION = '1.4.7'; // 대.중.소 (index.html 버전 이력·version.json 과 동일 체계로 통일)
+  var RELEASED = '2026-12-29'; // 이 버전의 배포일. index.html 버전 이력 최상단 날짜와 같게 둔다
   var HOME = 'https://tsusaikang.github.io/pweb-parking-discount-helper/'; // 설치·안내 페이지
   var BASE_FREE = 30; // 기본 무료 주차시간(분)
   // 출차 여유(분) — 자리에서 일어나 차까지 걸어가 출구 차단기를 통과하기까지.
@@ -55,8 +55,8 @@
     return id;
   }
 
-  // 제휴주말권(모두의주차장 "2일 연박권"으로 추정). 사이트에는 2,880분으로 적히지만 판매 안내는 "이용일 입차 ~ 익일
-  // 23:59"라, 0원이라고 잘못 안심시키지 않도록 짧은 쪽(입차 다음 날 자정)까지만 덮는 것으로 본다 (2026-12-27).
+  // 제휴주말권 = 모두의주차장 "2일 연박권". 사이트에는 2,880분으로 적히지만 입차 다음 날 23:59 까지만 0원이고, 다른
+  // 할인권은 합산되지 않으며, 넘기면 초과 시간만 요금이 나온다 (2026-12-28 모두의주차장 답변).
   function isWeekendPass(a) {
     return !byId[a.typeId] && a.min === 2880 && /^\s*제휴\s*주말/.test(a.name || '');
   }
@@ -385,7 +385,7 @@
 
     var counts = {}, sum = 0, other = {}, pass = false;
     var entry = new Date(now - elapsed * 60000);
-    var passMin = (new Date(entry.getFullYear(), entry.getMonth(), entry.getDate() + 2) - entry) / 60000; // 입차 ~ 다음 날 자정
+    var passMin = (new Date(entry.getFullYear(), entry.getMonth(), entry.getDate() + 1, 23, 59) - entry) / 60000; // 입차 ~ 다음 날 23:59
     appliedRaw.forEach(function (a) {
       counts[a.typeId] = (counts[a.typeId] || 0) + 1;
       if (isWeekendPass(a)) pass = true; else sum += a.min;
@@ -396,8 +396,8 @@
       }
     });
 
-    // 주말권의 끝은 정해진 시각이라 기본무료 30분을 더하지 않는다.
-    var covered = (pass ? passMin : BASE_FREE) + sum, margin = covered - elapsed;
+    // 주말권은 끝나는 시각이 정해져 있고 다른 할인과 합산되지 않아, 기본무료 30분도 다른 할인권도 더하지 않는다.
+    var covered = pass ? passMin : BASE_FREE + sum, margin = covered - elapsed;
     // 0원이긴 한데 여유가 출차 시간보다 짧은 상태 — 초록 ✓완료로 보이면 3분 남은 걸
     // 안심하고 넘기게 된다. 주황 "곧 만료" 로 구분한다 (2026-08-08 사용자 확정).
     var soon = margin >= 0 && margin < EXIT_BUFFER;
@@ -429,8 +429,9 @@
       }).join('');
       if (Object.keys(other).length) appliedChips +=
         '<div style="background:#fff4e0;border:1px solid #f0c36d;border-radius:8px;padding:6px 2px;margin-top:5px;font-size:11px;color:#6b4500;text-align:center;line-height:1.4">' +
-        '<b style="color:#8a4a00">⚠️ 외부 할인</b><br>' + (pass ? '다음 날 자정<br>까지로 계산' : '실제 시간이<br>다를 수 있음') +
-        '<br><b>추가 전에<br>관리실 확인</b></div>';
+        '<b style="color:#8a4a00">⚠️ 외부 할인</b><br>' + (pass
+          ? '다음 날 23:59<br>까지 0원<br><b>다른 할인권은<br>합산 안 됨</b>'
+          : '실제 시간이<br>다를 수 있음<br><b>추가 전에<br>관리실 확인</b>') + '</div>';
       var mh;
       if (margin >= 0) {
         var mC = soon
@@ -471,6 +472,15 @@
             (mOver.hasAdd ? glab('➕ 대신 넣기', '#8a5a00') + addChips : '') +
             '</div>';
         }
+      } else if (pass) { // 할인권을 더 넣어도 소용없으므로 추천하지 않는다
+        setStatus('#b45309', '⚠ 종료');
+        mh = '<div style="text-align:center;padding:4px 0 2px">' +
+             '<div style="font-size:18px;line-height:1">⚠</div>' +
+             '<div style="font-size:13px;font-weight:800;color:#8a4a00;margin-top:3px">주말권<br>끝남</div>' +
+             '<div style="font-size:17px;font-weight:800;color:#8a4a00;margin-top:9px;line-height:1.2">' + fmt(-margin) + '</div>' +
+             '<div style="font-size:12px;color:#b45309;font-weight:700;margin-top:1px">초과</div>' +
+             '<div style="font-size:12px;color:#6b4500;margin-top:9px;line-height:1.4">초과 시간만<br>출차 때 요금</div></div>' +
+             section('적용된 할인', appliedChips);
       } else {
         var mShort = elapsed - covered;
         var mFreeUsed = (counts[FREE_ID] || 0) >= 1;
@@ -499,7 +509,7 @@
     var h = '';
     h += '<div style="font-size:15px;font-weight:700;margin-bottom:2px">' + carNo + '</div>';
     h += '<div style="color:#555;margin-bottom:8px">경과 <b>' + fmt(elapsed) + '</b> · 커버 <b>' + fmt(covered) +
-         '</b> <span style="color:#999">(' + (pass ? '제휴주말권 + 다른' : '기본무료 ' + BASE_FREE + '분 + 적용') + ' 할인)</span></div>';
+         '</b> <span style="color:#999">(' + (pass ? '제휴주말권' : '기본무료 ' + BASE_FREE + '분 + 적용 할인') + ')</span></div>';
 
     // 현재 "실제로 적용돼 있는" 할인 전부를 ✓카드로 (새로고침해도 그대로 보이게 — 2026-07-22
     // 버그 수정. 예전엔 패널 연 뒤 새로 적용된 것만 보여서 새로고침 시 사라졌다).
@@ -515,10 +525,10 @@
         var o = other[id];
         return '<div style="margin-top:3px"><b>' + o.n + '</b>' + (o.by ? ' (등록: ' + o.by + ')' : '') + ' — ' +
           (isWeekendPass({ typeId: id, name: o.raw, min: o.m })
-            ? '모두의주차장 안내에 맞춰 입차 다음 날 자정까지로 계산했습니다. 다른 할인과 함께 쓸 수 없다고 안내돼 있습니다.'
+            ? '입차 다음 날 23:59까지 0원이고, 넘기면 초과 시간만 요금이 나옵니다. <b>다른 할인권을 넣어도 시간이 합산되지 않습니다</b>(모두의주차장 답변).'
             : '사이트에 적힌 ' + fmt(o.total) + '으로 계산했습니다. 실제 이용 시간이 다르거나 다른 할인과 함께 적용되지 않을 수 있습니다.') + '</div>';
       }).join('') +
-      '<div style="margin-top:3px"><b>할인을 추가하기 전에 주차 관리실에 확인하세요.</b></div></div>';
+      (pass ? '' : '<div style="margin-top:3px"><b>할인을 추가하기 전에 주차 관리실에 확인하세요.</b></div>') + '</div>';
     if (appliedCards) appliedCards = '<div style="margin:8px 0 2px;font-weight:700;color:#555">현재 적용된 할인</div>' + appliedCards;
 
     if (margin >= 0) {
@@ -553,6 +563,13 @@
              '<div style="color:#777;font-size:12px;margin-top:6px">실수로 많이 적용했을 때만 위대로 정리하세요. 일부러 넉넉히 둔 거면 그대로 둬도 됩니다.</div>' +
              '</div>';
       }
+    } else if (pass) { // 할인권을 더 넣어도 소용없으므로 추천하지 않는다
+      setStatus('#b45309', '⚠ 주말권 종료');
+      h += '<div style="background:#fff8e8;border:1px solid #f0c36d;border-radius:10px;padding:10px 12px;text-align:center">' +
+           '<div style="font-size:13px;color:#8a4a00;font-weight:700">⚠ 제휴주말권 이용 시간이 끝났습니다</div>' +
+           '<div style="font-size:20px;font-weight:800;color:#8a4a00;margin-top:4px">' + fmt(-margin) + ' 초과</div>' +
+           '<div style="font-size:12px;color:#6b4500;margin-top:4px">초과한 시간의 요금은 출차할 때 나옵니다. 할인권을 넣어도 합산되지 않아 추천하지 않습니다.</div></div>';
+      h += appliedCards;
     } else {
       var shortage = elapsed - covered;
       var freeUsed = (counts[FREE_ID] || 0) >= 1;

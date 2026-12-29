@@ -121,19 +121,25 @@ const tests = {
     has(short, '부족 1시간 30분', '무료2시간 1장 120분 · 0원 적용 필요', '1장 2880분 ✓ 적용됨');
     const a = mobile('27시간 30분', ptn); await flush(); has(a.after(0), '0원', '주말권');
   },
-  async '제휴주말권: 입차 다음 날 자정까지만 덮고, 모자란 만큼 추천하고, 빼라고 하지 않는다'() {
+  async '제휴주말권: 입차 다음 날 23:59까지만 0원, 다른 할인권은 더하지도 추천하지도 않는다'() {
     const ptn = { discountTypeId: '10', dc_time: '2880.0', discount_name: '제휴주말권' };
-    // 지금은 12/23 14:00. 100분 전 입차 → 12/25 00:00 까지 = 34시간
-    const t = pc([car(1, 100)], [ptn].concat(applied(2)), '1').text();
-    has(t, '35시간 0분 남음', '⚠️ 외부 할인', '다음 날 자정까지로 계산', '관리실에 확인');
-    hasNot(t, '절약'); hasNot(t, '적용 필요');
-    has(pc([car(1, 100)], [ptn], '1').text(), '34시간 0분 남음', '12/25 00:00 까지');
-    // 12/22 00:30 입차 → 12/24 00:00 까지 = 10시간. 48시간 30분으로 세면 11시간이 나온다
-    has(pc([car(1, 37.5 * 60)], [ptn], '1').text(), '10시간 0분 남음', '12/24 00:00 까지');
-    // 12/21 23:00 입차 → 12/23 00:00 까지, 14시간 부족
-    has(pc([car(1, 39 * 60)], [ptn].concat(applied(5)), '1').text(), '부족 12시간 0분');
-    const m = mobile('1시간 40분', [ptn], true); await flush(); has(m.after(0), '34시간 0분', '⚠️ 외부 할인', '다음 날 자정 까지로 계산', '관리실 확인');
-    hasNot(pc([car(1, 100)], applied(5), '1').text(), '자정');
+    // 지금은 12/23 14:00. 100분 전 입차 → 12/24 23:59 까지 = 33시간 59분. 1시간권이 있어도 늘지 않는다
+    for (const more of [[], applied(2), applied(5, 3)]) {
+      const t = pc([car(1, 100)], [ptn].concat(more), '1').text();
+      has(t, '33시간 59분 남음', '12/24 23:59 까지', '⚠️ 외부 할인', '합산되지 않습니다');
+      hasNot(t, '절약'); hasNot(t, '적용 필요'); hasNot(t, '관리실에 확인');
+    }
+    // 12/22 00:30 입차 → 12/23 23:59 까지. 48시간으로 세면 더 길게 나온다
+    has(pc([car(1, 37.5 * 60)], [ptn], '1').text(), '9시간 59분 남음', '23:59 까지');
+    // 12/21 23:00 입차 → 12/22 23:59 까지, 14시간 1분 초과. 무료2시간이 있어도 같다
+    for (const more of [[], applied(5)]) {
+      const t = pc([car(1, 39 * 60)], [ptn].concat(more), '1').text();
+      has(t, '주말권 종료', '14시간 1분 초과', '추천하지 않습니다'); hasNot(t, '적용하세요'); hasNot(t, '예상 비용');
+    }
+    const m = mobile('1시간 40분', [ptn], true); await flush(); has(m.after(0), '33시간 59분', '⚠️ 외부 할인', '합산 안 됨');
+    const o = mobile('39시간 0분', [ptn], true); await flush(); const ot = o.after(0);
+    has(ot, '⚠ 종료', '주말권 끝남', '14시간 1분', '초과', '합산 안 됨'); hasNot(ot, '적용하세요');
+    hasNot(pc([car(1, 100)], applied(5), '1').text(), '주말권');
   },
   async '목록에 없는 다른 할인: 사이트에 적힌 시간으로 계산하고 외부 할인이라고 안내한다'() {
     const x = { discountTypeId: '11', dc_time: '600.0', discount_name: '행사권', name: '다른<회사' };
