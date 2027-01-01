@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""문서 지도 점검 — CLAUDE.md "문서 지도" 표를 정본으로 읽어 연결·분류·영향·정합성을 확인한다.
+"""파일 지도 점검 — docs/file-map.md 표를 정본으로 읽어 연결·분류·영향·정합성을 확인한다.
 
   list                 등록된 파일 전부(역할·분류·범위)
   topics [분류]        같은 분류의 파일을 제목·역할·범위부터 조회(분류 생략 시 분류 정의와 개수)
@@ -16,8 +16,9 @@
 import os, re, subprocess, sys, unicodedata, urllib.parse
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-DOC_MAP = 'CLAUDE.md'
-MAP_HEADING = '## 문서 지도'          # 이 헤딩부터 다음 '## ' 전까지가 등록부
+DOC_MAP = 'docs/file-map.md'
+MAP_HEADING = '# 파일 지도'           # 이 헤딩부터 다음 '## ' 전까지가 등록부
+WIKI = 'docs/'                         # 이 폴더의 문서는 머리말로 관리하므로(pk_wiki.py) 표에 적지 않는다
 nfc = lambda s: unicodedata.normalize('NFC', s)
 REL = re.compile(r'^(의존|참고|상충)\s*:\s*([^\s(—]+)\s*(?:\(([^)]*)\))?\s*(?:—\s*(.*))?$')
 FILE_TOKEN = re.compile(r'`([\w\-./가-힣]+\.(?:md|txt|js|json|html|xml|py|css))`')
@@ -36,7 +37,7 @@ def git(*args):
 
 
 def registry():
-    """CLAUDE.md 문서 지도 절의 표와 분류 정의를 읽는다."""
+    """파일 지도의 표와 분류 정의를 읽는다."""
     t = read(DOC_MAP)
     i = t.find(MAP_HEADING)
     if i < 0: raise SystemExit(f'{DOC_MAP}에 "{MAP_HEADING}" 절이 없다')
@@ -47,7 +48,7 @@ def registry():
     for line in sec.splitlines():
         if not line.startswith('| `'): continue
         cells = [c.strip() for c in line.strip().strip('|').split('|')]
-        if len(cells) < 5: raise SystemExit(f'문서 지도 표의 열이 5개가 아니다: {line[:60]}')
+        if len(cells) < 5: raise SystemExit(f'파일 지도 표의 열이 5개가 아니다: {line[:60]}')
         path = nfc(cells[0].strip('`'))
         rels = []
         for part in (p.strip() for p in cells[4].split(';')):
@@ -58,7 +59,7 @@ def registry():
             rels.append({'kind': m.group(1), 'to': nfc(m.group(2)), 'kw': kws, 'why': (m.group(4) or '').strip()})
         rows.append({'path': path, 'role': cells[1], 'topics': [x.strip() for x in cells[2].split('·')],
                      'scope': cells[3], 'rels': rels})
-    if not rows: raise SystemExit('문서 지도 표에 행이 없다')
+    if not rows: raise SystemExit('파일 지도 표에 행이 없다')
     return rows, topics
 
 
@@ -137,8 +138,8 @@ def cmd_affected(a):
     files, lines, desc = changed_files(a)
     print(f'비교 범위: {desc}')
     if not files: print('바뀐 파일 없음'); return 0
-    unreg = sorted(f for f in files if f not in m)
-    if unreg: print('△ 문서 지도에 없는 변경 파일(등록하거나 제외 사유를 적을 것): ' + ', '.join(unreg))
+    unreg = sorted(f for f in files if f not in m and not f.startswith(WIKI))
+    if unreg: print('△ 파일 지도에 없는 변경 파일(등록하거나 제외 사유를 적을 것): ' + ', '.join(unreg))
     flagged = {}
     for f in sorted(files):
         for r, x in backrefs(rows, f):
@@ -161,21 +162,23 @@ def cmd_affected(a):
 def cmd_check(a):
     rows, topics = registry(); m = by_path(rows); errs, warns = [], []
     tracked = {nfc(x) for x in git('ls-files').splitlines() if x}
-    for f in sorted(tracked - set(m)): errs.append(f'추적 파일이 문서 지도에 없음: {f}')
+    for f in sorted(x for x in tracked - set(m) if not x.startswith(WIKI)): errs.append(f'추적 파일이 파일 지도에 없음: {f}')
     for p in m:
-        if not os.path.exists(os.path.join(ROOT, p)): errs.append(f'문서 지도의 파일이 없음: {p}')
-        elif p not in tracked: warns.append(f'문서 지도의 파일이 git 미추적: {p}')
+        if not os.path.exists(os.path.join(ROOT, p)): errs.append(f'파일 지도의 파일이 없음: {p}')
+        elif p not in tracked: warns.append(f'파일 지도의 파일이 git 미추적: {p}')
     for r in rows:
         for t in r['topics']:
             if t not in topics: errs.append(f"{r['path']}: 정의되지 않은 분류 '{t}'")
         for x in r['rels']:
-            if x['to'] not in m: errs.append(f"{r['path']}: 연결 대상이 문서 지도에 없음 — {x['to']}")
+            if x['to'] not in m and not (x['to'].startswith(WIKI) and os.path.exists(os.path.join(ROOT, x['to']))): errs.append(f"{r['path']}: 연결 대상이 파일 지도에 없음 — {x['to']}")
             if x['kind'] == '상충': warns.append(f"{r['path']} ↔ {x['to']}: 미해결 상충 — {x['why']}")
     # 본문의 파일 참조(백틱 파일명·md 링크)가 실제로 있는지 — 이력 분류는 옛 이름을 일부러 적으므로 제외
-    for r in rows:
+    wiki = [{'path': nfc(WIKI + n), 'topics': []} for n in sorted(os.listdir(os.path.join(ROOT, WIKI)))]
+    for r in rows + wiki:
         if not r['path'].endswith('.md') or '이력' in r['topics'] or not os.path.exists(os.path.join(ROOT, r['path'])): continue
         t = read(r['path'])
-        for tok in set(FILE_TOKEN.findall(t)) | set(re.findall(r'\]\(((?!https?://)[^)#]+\.(?:md|txt|js|json|html|py))\)', t)):
+        links = {os.path.normpath(os.path.join(os.path.dirname(r['path']), x)) for x in re.findall(r'\]\(((?!https?://)[^)#]+\.(?:md|txt|js|json|html|py))\)', t)}
+        for tok in set(FILE_TOKEN.findall(t)) | links:
             if not os.path.exists(os.path.join(ROOT, nfc(tok))): errs.append(f"{r['path']}: 존재하지 않는 파일을 가리킴 — {tok}")
         if re.search(r'\\u(A[C-F]|[BCD][0-9A-F])[0-9A-F]{2}', t): errs.append(f"{r['path']}: 한글이 \\uXXXX 로 저장됨")
     # 버전 3곳 (없는 파일은 위에서 오류로 잡혔으므로 빈 내용으로 계속)
@@ -189,15 +192,15 @@ def cmd_check(a):
     for k in vs:
         if k not in vals: errs.append(f'{k}: 버전 표기를 못 찾음')
     if len(set(vals.values())) > 1: errs.append('버전 불일치: ' + ', '.join(f'{k}={v}' for k, v in vals.items()))
-    # 래퍼 @version ↔ CLAUDE.md 표기
+    # 래퍼 @version ↔ docs/delivery.md 표기
     us = re.search(r'@version\s+(\S+)', safe('pweb-parking-calc.user.js'))
-    cl_us = re.search(r'`@version`\(현재 ([0-9.]+)', safe('CLAUDE.md'))
-    if not us or not cl_us: errs.append('래퍼 @version 또는 CLAUDE.md 의 "`@version`(현재 x.y.z" 표기를 못 찾음')
-    elif us.group(1) != cl_us.group(1): errs.append(f'래퍼 @version {us.group(1)} ≠ CLAUDE.md 표기 {cl_us.group(1)}')
+    cl_us = re.search(r'`@version`\(현재 ([0-9.]+)', safe('docs/delivery.md'))
+    if not us or not cl_us: errs.append('래퍼 @version 또는 docs/delivery.md 의 "`@version`(현재 x.y.z" 표기를 못 찾음')
+    elif us.group(1) != cl_us.group(1): errs.append(f'래퍼 @version {us.group(1)} ≠ docs/delivery.md 표기 {cl_us.group(1)}')
     # 코드 값 ↔ 문서·설치 페이지 서술
-    cl = safe('CLAUDE.md'); rd = safe('README.md')
-    for name, pats in {'EXIT_BUFFER': [('CLAUDE.md', cl, '`EXIT_BUFFER` = {v}분'), ('index.html', idx, '경과시간 + {v}분'), ('README.md', rd, '출차 여유 {v}분')],
-                       'BASE_FREE': [('CLAUDE.md', cl, '기본 무료 {v}분'), ('index.html', idx, '기본 무료시간</td><td>{v}분')]}.items():
+    cl = safe('docs/calculation.md'); dl = safe('docs/delivery.md'); rd = safe('README.md')
+    for name, pats in {'EXIT_BUFFER': [('docs/calculation.md', cl, '`EXIT_BUFFER` = {v}분'), ('index.html', idx, '경과시간 + {v}분'), ('README.md', rd, '출차 여유 {v}분')],
+                       'BASE_FREE': [('docs/calculation.md', cl, '기본 무료 {v}분'), ('index.html', idx, '기본 무료시간</td><td>{v}분')]}.items():
         mv = re.search(r'var %s = (\d+)' % name, app)
         if not mv: errs.append(f'app.js 에서 {name} 값을 못 찾음'); continue
         for fname, text, pat in pats:
@@ -206,17 +209,17 @@ def cmd_check(a):
     src = re.search(r'<script type="text/plain" id="src">(.*?)</script>', idx, re.S)
     if src:
         raw = src.group(1).strip(); enc = len('javascript:' + urllib.parse.quote(raw, safe="-_.!~*'()"))
-        ms = re.search(r'원문 (\d+)자 / `javascript:`\+인코딩 후 (\d+)자', cl)
-        if not ms: errs.append('CLAUDE.md: 로더 길이 서술을 못 찾음')
+        ms = re.search(r'원문 (\d+)자 / `javascript:`\+인코딩 후 (\d+)자', dl)
+        if not ms: errs.append('docs/delivery.md: 로더 길이 서술을 못 찾음')
         elif (int(ms.group(1)), int(ms.group(2))) != (len(raw), enc):
-            errs.append(f'CLAUDE.md 로더 길이 {ms.group(1)}/{ms.group(2)} ≠ 실제 {len(raw)}/{enc}')
+            errs.append(f'docs/delivery.md 로더 길이 {ms.group(1)}/{ms.group(2)} ≠ 실제 {len(raw)}/{enc}')
     else: errs.append('index.html: id="src" 로더를 못 찾음')
     ho = safe('HANDOVER.md')
     if not re.search(r'내용 기준일 \*\*\d{4}-\d{2}-\d{2}\*\* \(KST\)', ho):
         errs.append('HANDOVER.md: 머리말의 내용 기준일(KST) 형식이 다름')
     for w in warns: print('△ ' + w)
     if errs: print('\n'.join('✗ ' + e for e in errs)); return 1
-    print(f'✓ 문서 지도 {len(rows)}개 — 등록·연결·분류·파일 참조·버전({vals["app.js"]})·래퍼 @version·코드 값·로더 길이·HANDOVER 머리말 모두 맞음'
+    print(f'✓ 파일 지도 {len(rows)}개 — 등록·연결·분류·파일 참조·버전({vals["app.js"]})·래퍼 @version·코드 값·로더 길이·HANDOVER 머리말 모두 맞음'
           + (f' (경고 {len(warns)}건)' if warns else ''))
     return 0
 

@@ -49,10 +49,11 @@
 | `app.js` | 계산기 본체(유일한 로직 원본). 북마클릿 로더와 유저스크립트가 매번 이 파일을 받아 실행합니다. |
 | `pweb-parking-calc.user.js` | Tampermonkey/Userscripts용 래퍼. `app.js`를 로드할 뿐 로직은 없습니다. |
 | `version.json` | 현재 버전(`app.js`의 `VERSION`·`index.html` 이력과 같은 semver). 설치 페이지 배지가 읽고, 2026-07-21 이전의 코드 내장형 북마클릿도 이 값을 보고 업데이트 안내를 띄웁니다. |
-| `CLAUDE.md` · `HISTORY.md` · `HANDOVER.md` | 작업 규칙·현행 사양 / 결정 경위·실측 사례 / 지금 상태·다음 할 일 (운영 문서). 파일별 역할·연결은 `CLAUDE.md`의 "문서 지도". |
+| `CLAUDE.md` · `HANDOVER.md` · `HISTORY.md` | 작업 규칙 / 지금 상태·다음 할 일 / 결정 경위·실측 사례 (운영 문서). |
+| `docs/` | 현행 사양과 절차를 주제별로 나눈 내부 문서. 분류는 `docs/categories.md`, 나머지 파일의 역할·연결은 `docs/file-map.md`. |
 | `tools/test-calc.js` | 계산 자동 테스트(개발용) — `node tools/test-calc.js`. 가짜 화면에서 `app.js`를 그대로 실행해 결과를 확인. |
-| `tools/docs-check.py` | 문서 지도 점검 도구(개발용) — 등록·연결·버전·값 일치 확인. |
-| `tools/pk_docs.py` · `tools/pk_lang.py` · `.pk-docs.json` | 운영 문서 점검 스크립트와 설정(개발용) — 세션마다 읽는 문서의 크기·증감·경고. |
+| `tools/docs-check.py` | 파일 지도 점검 도구(개발용) — 등록·연결·버전·값 일치 확인. |
+| `tools/pk_docs.py` · `tools/pk_wiki.py` · `tools/pk_lang.py` · `tools/records-check.py` · `.pk-docs.json` | 내부 문서 점검·조회 스크립트와 설정(개발용). |
 
 ## 설치
 

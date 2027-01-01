@@ -2,13 +2,13 @@
 <!-- docs-as-wiki 상태 문서: 날짜나 세션 이름의 절을 만들지 않는다. 아래 칸을 고쳐 쓴다. 경과는 커밋 메시지로 -->
 
 > 내용 기준일 **2027-01-01** (KST).
-> 규칙·사양·문서 지도는 `CLAUDE.md`, 결정 경위는 `HISTORY.md`, 경과는 커밋 메시지.
+> 규칙은 `CLAUDE.md`, 사양·절차는 `docs/`, 결정 경위는 `HISTORY.md`, 경과는 커밋 메시지.
 
 ## 지금 상태
 - 도구(app.js)의 마지막 변경은 제휴주말권 차량에 다른 할인권을 추천하지 않게 한 것(모두의주차장 답변 반영). 현재 버전은 `version.json`.
 - 배포: `master` = GitHub Pages(`https://tsusaikang.github.io/pweb-parking-discount-helper`).
-- 문서 관리는 docs-as-wiki(옛 이름 project-knowledge) 규칙 v2.1. 맥에는 커밋 훅이 들어가 있다.
-- push: 소스트리·맥의 Claude Code 는 SSH 로 바로, Cowork 세션은 cowork-git-push 스킬(맥에서 커밋 → 번들 → 클라우드에서 push). → CLAUDE.md "공개 배포·버전 체계"
+- 문서 관리는 docs-as-wiki(옛 이름 project-knowledge) 규칙 v2.1. 사양·절차는 `docs/` 위키에 주제별로 있다. 맥에는 커밋 훅이 들어가 있다.
+- push: 소스트리·맥의 Claude Code 는 SSH 로 바로, Cowork 세션은 cowork-git-push 스킬(맥에서 커밋 → 번들 → 클라우드에서 push). → `docs/release.md`
 
 ## 열린 항목
 - 평일인 공휴일에 무료2시간권이 (평일)·(주말) 중 무엇으로 나오는지 미확인.
@@ -28,15 +28,15 @@
   요청 시에만 — 클라우드 프록시로는 브랜치 삭제가 안 되니 소스트리나 GitHub 화면에서).
 
 ## 다음 시작점
-`python3 tools/pk_docs.py` 와 `python3 tools/docs-check.py check` 를 돌린 뒤, 위 열린 항목 중 답이 온 것부터.
+`python3 tools/pk_docs.py`, `python3 tools/docs-check.py check`, `python3 tools/pk_wiki.py check` 를 돌린 뒤, 위 열린 항목 중 답이 온 것부터.
 
 ## 계속 유효한 결정
-- 새로운 외부 할인이 보이면 이름·등록자를 받아 이용 조건을 확인한 뒤 계산에 반영한다. 그 전에는 사이트에 적힌 시간으로
-  계산하고 관리실 확인을 안내한다. → CLAUDE.md "UI 동작"
-- 기록 페이지(/records/)는 두지 않는다 — 공개 저장소라 잠글 수 없고 내용이 공개 문서에 있음. → CLAUDE.md "문서 지도"
-- 버전은 도구(app.js)를 바꿀 때만 올린다. → CLAUDE.md "공개 배포·버전 체계"
+- 새로운 외부 할인은 이용 조건을 확인한 뒤 계산에 반영한다. → `docs/external-discounts.md`
+- 기록 페이지(/records/)는 두지 않는다 — 공개 저장소라 잠글 수 없고 내용이 공개 문서에 있음. → `docs/file-map.md`
+- 버전은 도구(app.js)를 바꿀 때만 올린다. → `docs/release.md`
 
 ## 찾아볼 곳
 - 결정 경위·실측 사례·폐기 방식: `HISTORY.md`(최근 결정이 맨 위).
-- 파일별 역할·연결·분류: CLAUDE.md "문서 지도", `python3 tools/docs-check.py topics|links|backrefs`.
-- Cowork 세션에서 push 하는 법(cowork-git-push, 리모트 이름 `github`, lock 파일): CLAUDE.md "공개 배포·버전 체계".
+- 사양·절차: `python3 tools/pk_wiki.py find <낱말>`, 분류는 `docs/categories.md`.
+- `docs/` 밖 파일의 역할·연결: `docs/file-map.md`, `python3 tools/docs-check.py topics|links|backrefs`.
+- Cowork 세션에서 push 하는 법(cowork-git-push, 리모트 이름 `github`, lock 파일): `docs/release.md`.
