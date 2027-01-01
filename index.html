@@ -421,17 +421,18 @@
     <div class="hd" style="background:#c0392b">pweb 주차할인 계산기 <span style="display:flex;align-items:center;gap:8px">⚠ 적용 필요<span class="n">1</span> <span style="font-size:15px">✕</span></span></div>
     <div class="bd">
       <div style="font-size:15px;font-weight:700">12가3456</div>
-      <div style="color:#555;margin:2px 0 6px">경과 <b>4시간 38분</b> · 기본무료 30분<span class="n">2</span></div>
-      <div style="color:#555;margin-bottom:4px">적용된 할인: <span style="color:#999">없음</span> · 커버 <b>30분</b></div>
+      <div style="color:#555;margin:2px 0 6px">경과 <b>4시간 38분</b> · 커버 <b>1시간 0분</b> <span style="color:#999">(기본무료 30분 + 적용 할인)</span><span class="n">2</span></div>
       <div style="background:#fdecea;border:1px solid #f1a9a0;border-radius:10px;padding:10px;text-align:center;margin:6px 0">
         <div style="color:#c0392b;font-weight:700;font-size:13px">⚠ 아직 부족합니다</div>
-        <div style="font-size:20px;font-weight:800;color:#96281b">부족 4시간 8분<span class="n">3</span></div>
+        <div style="font-size:20px;font-weight:800;color:#96281b">부족 3시간 38분<span class="n">3</span></div>
       </div>
-      <div style="font-weight:700;margin:8px 0 2px">아래 주차권을 적용하세요<span class="n">4</span></div>
+      <div style="font-weight:700;color:#555;margin:8px 0 2px">현재 적용된 할인<span class="n">4</span></div>
+      <div class="mcard" style="border:1px solid #86d9a8;background:#e6f7ed"><div><b>30분권</b><span class="chip" style="background:#137a3f">1장</span><span style="color:#888;margin-left:6px">30분 · 500원</span></div><span style="color:#137a3f;font-weight:700">✓ 적용됨</span></div>
+      <div style="font-weight:700;margin:8px 0 2px">아래 주차권을 적용하세요<span class="n">5</span></div>
       <div class="mcard" style="border:1px solid #f0c36d;background:#fff8e8"><div><b>무료2시간</b><span class="chip" style="background:#b26a00">1장</span><span style="color:#888;margin-left:6px">120분 · 0원</span></div><span style="color:#b26a00;font-weight:700">적용 필요</span></div>
       <div class="mcard" style="border:1px solid #f0c36d;background:#fff8e8"><div><b>1시간권</b><span class="chip" style="background:#b26a00">2장</span><span style="color:#888;margin-left:6px">120분 · 2,000원</span></div><span style="color:#b26a00;font-weight:700">적용 필요</span></div>
-      <div class="mcard" style="border:1px solid #86d9a8;background:#e6f7ed"><div><b>30분권</b><span class="chip" style="background:#137a3f">1장</span><span style="color:#888;margin-left:6px">30분 · 500원</span></div><span style="color:#137a3f;font-weight:700">✓ 적용됨<span class="n">5</span></span></div>
-      <div style="margin-top:6px;color:#555">예상 비용 <b>2,500원</b> · 적용 후 여유 22분 (<b>15:33</b>까지)<span class="n">6</span></div>
+      <div style="margin-top:6px;color:#555">예상 비용 <b>2,000원</b> · 적용 후 여유 22분 (<b>15:33</b>까지)<span class="n">6</span>
+        <div style="color:#999;font-size:12px;margin-top:2px">차까지 걸어가 차단기를 통과할 <b>출차 여유 15분</b>을 포함해 계산했습니다.</div></div>
     </div>
     <div class="ft">1초마다 자동 갱신 · 기본무료 30분 · 출차여유 15분 반영<br><b class="vnow" style="color:#374151">v…</b> · <span class="vday">…</span> 배포 · ℹ️ 설치·안내<br>문의: tsusai@msn.com</div>
   </div>
@@ -439,22 +440,26 @@
     <li><span class="n">1</span>지금 상태 — 헤더 색으로 한눈에: 빨강 ⚠ 적용 필요 / 초록 ✓ 0원 완료 / 파랑 ℹ 안내</li>
     <li><span class="n">2</span>차가 주차한 시간과, 현재 할인으로 해결(커버)되는 시간</li>
     <li><span class="n">3</span>0원까지 <b>모자란 시간</b></li>
-    <li><span class="n">4</span>적용해야 할 주차권 목록 — 이름 옆 숫자가 <b>몇 장</b> 적용해야 하는지</li>
-    <li><span class="n">5</span>사이트에서 실제로 적용하면 해당 카드가 자동으로 <b>✓ 적용됨</b>으로 바뀝니다 (다른 권종을 써도 남은 양을 다시 계산)</li>
+    <li><span class="n">4</span>사이트에 <b>이미 적용돼 있는</b> 할인 — 주차권을 적용할 때마다 여기에 <b>✓ 적용됨</b>으로 추가됩니다</li>
+    <li><span class="n">5</span>더 적용해야 할 주차권 목록 — 이름 옆 숫자가 <b>몇 장</b> 적용해야 하는지 (다른 권종을 써도 남은 양을 다시 계산)</li>
     <li><span class="n">6</span>유료권이 필요할 때의 예상 비용과, 다 적용한 뒤의 여유</li>
   </ul>
 
-  <p style="margin-top:20px"><b>0원이 되면</b> — 초록 화면으로 바뀝니다.</p>
+  <p style="margin-top:20px"><b>0원이 되면</b> — 위에서 알려준 주차권을 모두 적용하면 초록 화면으로 바뀝니다.</p>
   <div class="mock">
     <div class="hd" style="background:#137a3f">pweb 주차할인 계산기 <span style="display:flex;align-items:center;gap:8px">✓ 0원 완료 <span style="font-size:15px">✕</span></span></div>
     <div class="bd">
       <div style="font-size:15px;font-weight:700">12가3456</div>
-      <div style="color:#555;margin:2px 0 6px">경과 <b>4시간 40분</b> · 기본무료 30분</div>
+      <div style="color:#555;margin:2px 0 6px">경과 <b>4시간 40분</b> · 커버 <b>5시간 0분</b> <span style="color:#999">(기본무료 30분 + 적용 할인)</span></div>
       <div style="background:#e6f7ed;border:1px solid #86d9a8;border-radius:10px;padding:12px;text-align:center;margin:6px 0">
         <div style="font-size:13px;color:#137a3f;font-weight:700">✅ 0원 상태 — 추가 적용 불필요</div>
-        <div style="font-size:22px;font-weight:800;color:#0c5a2e;margin-top:4px">1시간 22분 남음<span class="n">7</span></div>
+        <div style="font-size:22px;font-weight:800;color:#0c5a2e;margin-top:4px">20분 남음<span class="n">7</span></div>
         <div style="font-size:15px;color:#137a3f"><b>15:33</b>까지 0원<span class="n">8</span></div>
       </div>
+      <div style="font-weight:700;color:#555;margin:8px 0 2px">현재 적용된 할인</div>
+      <div class="mcard" style="border:1px solid #86d9a8;background:#e6f7ed"><div><b>30분권</b><span class="chip" style="background:#137a3f">1장</span><span style="color:#888;margin-left:6px">30분 · 500원</span></div><span style="color:#137a3f;font-weight:700">✓ 적용됨</span></div>
+      <div class="mcard" style="border:1px solid #86d9a8;background:#e6f7ed"><div><b>1시간권</b><span class="chip" style="background:#137a3f">2장</span><span style="color:#888;margin-left:6px">120분 · 2,000원</span></div><span style="color:#137a3f;font-weight:700">✓ 적용됨</span></div>
+      <div class="mcard" style="border:1px solid #86d9a8;background:#e6f7ed"><div><b>무료2시간</b><span class="chip" style="background:#137a3f">1장</span><span style="color:#888;margin-left:6px">120분 · 0원</span></div><span style="color:#137a3f;font-weight:700">✓ 적용됨</span></div>
     </div>
     <div class="ft">1초마다 자동 갱신 · 기본무료 30분 · 출차여유 15분 반영<br><b class="vnow" style="color:#374151">v…</b> · <span class="vday">…</span> 배포 · ℹ️ 설치·안내<br>문의: tsusai@msn.com</div>
   </div>
