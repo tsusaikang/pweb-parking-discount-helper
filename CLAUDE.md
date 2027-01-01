@@ -39,7 +39,7 @@ pweb.kr 웹 할인등록 사이트 보조 도구 (북마클릿 "pweb 주차할�
 - `tools/test-calc.js` — 계산 자동 테스트. **app.js 를 고치면 커밋 전에 `node tools/test-calc.js` 를 돌린다.** 가짜 화면에서
   app.js 를 그대로 실행하므로 실제 사이트에 접속하지 않는다.
 - `tools/docs-check.py` — 문서 지도 점검 도구(아래 "문서 지도"·"문서·지식 관리 규칙").
-- `tools/pk_docs.py`·`.pk-docs.json` — project-knowledge 점검 스크립트와 그 설정(세션마다 읽는 문서의 크기·증감·경고, 커밋 훅).
+- `tools/pk_docs.py`·`tools/pk_lang.py`·`.pk-docs.json` — docs-as-wiki 점검 스크립트, 그 문구 파일, 설정(세션마다 읽는 문서의 크기·증감·경고, 커밋 훅).
   스크립트는 프로젝트에서 고치지 않고 스킬의 새 판으로 통째로 바꾼다.
 
 ## 문서 지도 — 역할·분류·연결 (등록부 정본)
@@ -79,7 +79,8 @@ pweb.kr 웹 할인등록 사이트 보조 도구 (북마클릿 "pweb 주차할�
 | `googleefc4499566ba1a64.html` | Google Search Console 소유권 확인 | 배포자산 | **삭제 금지** | — |
 | `tools/test-calc.js` | 계산 자동 테스트 | 도구 | Node 내장 모듈만. 계산·가드 동작을 바꾸면 기대 결과를 같이 고침 | 의존: app.js(EXIT_BUFFER, BASE_FREE, TICKETS, trackList, badStruct) — 실행 결과를 검사 |
 | `tools/docs-check.py` | 문서 지도 점검 도구 | 도구 | 표준 라이브러리만. 이 표의 형식이 바뀌면 같이 고침 | 의존: CLAUDE.md(문서 지도) — 이 표를 읽음 |
-| `tools/pk_docs.py` | project-knowledge 문서 점검 스크립트 | 도구 | 프로젝트에서 고치지 않음 — 스킬의 새 판으로 교체 | 의존: .pk-docs.json — 읽을 문서·상태 문서·기준 시점 |
+| `tools/pk_docs.py` | docs-as-wiki 문서 점검 스크립트 | 도구 | 프로젝트에서 고치지 않음 — 스킬의 새 판으로 교체 | 의존: .pk-docs.json — 읽을 문서·상태 문서·기준 시점; 의존: tools/pk_lang.py — 출력 문구 |
+| `tools/pk_lang.py` | pk_docs.py 의 언어별 문구 | 도구 | pk_docs.py 와 같은 판으로 함께 교체 | — |
 | `.pk-docs.json` | pk_docs.py 설정 | 도구 | 세션마다 읽는 문서·상태 문서·보관 위치·기준 시점. 읽을 문서가 바뀌면 고침 | 참고: HANDOVER.md — 상태 문서; 참고: HISTORY.md — 보관 위치 |
 
 기록 페이지(records, `/records/`)는 이 프로젝트에 **두지 않는다**(2026-10-29 사용자 결정 — 공개 저장소라 잠글 수
@@ -95,7 +96,7 @@ version.json)이 문서→웹 영향 경로다 — 그 파일들이 바뀌면 `a
 사용자 방침: **"새 도구를 사용하지 않은 상태에서 자동 로그인 되는 딱 그 수준만 유지."**
 더 넓은 자동화(계정 저장·자동 로그인)는 개인정보 이슈라 하지 않는다.
 북마클릿은 이 방침과 정확히 맞는다 — 이미 로그인된 페이지에서 사용자가 누를 때만
-돌고, 페이지가 이미 불러온 값만 읽고, 외부 전송·저장이 없다. **이 성질을 깨지 말 것.**
+돌고, 페이지가 이미 불러온 값만 읽고(모바일만 예외로 같은 사이트의 조회 API 를 읽기 전용으로 부른다), 외부 전송·저장이 없다. **이 성질을 깨지 말 것.**
 
 회사 PC 는 Tampermonkey 같은 확장 설치가 어려울 수 있어 북마클릿(방법 B)을 계속 유지한다.
 개인 폰·개인 PC 는 유저스크립트 자동 실행(방법 A)이 메인 — 아래 "유저스크립트 방식".
@@ -324,7 +325,7 @@ semver 로 올리고, `RELEASED` 와 이력 날짜를 배포일로 맞춰 push.*
 - 자동 실행(유저스크립트, `window.__pk_auto`)일 땐 지원 화면(PC·모바일
   할인등록)이 아니면 **조용히 물러난다** — 조회 화면·로그인에선 안 뜸.
   모바일 조회 화면은 PC 경로와 접두어를 공유하므로 jQuery Mobile 마커(`.ui-page`/`[data-role=page]`)로 구분한다.
-- 드래그 이동은 데스크톱 전용. 도크는 고정 + 스크롤.
+- 헤더를 끌어 옮길 수 있다(PC 는 마우스, 모바일은 손가락). 도크 내용이 길면 도크 안에서 스크롤한다.
 - **홈 링크**: 도크 푸터에 `#__pk_home`("ℹ️ 설치·안내")를 두고 누르면
   `HOME`(안내 페이지)을 **새 탭**(`window.open(_blank)`)으로 연다 — 작업 중인 주차
   페이지를 잃지 않게 same-tab 이동은 안 함. 드래그되는 헤더가 아니라 **푸터**에 둬야
@@ -369,7 +370,7 @@ pweb.kr 인데 지원 경로(PC `/discount/registration`, 모바일 `/discount/d
   관리실 확인 대신 합산되지 않는다고 표시한다(`isWeekendPass`, 근거는 HISTORY.md 2026-12-29).
 - 만료 시각이 오늘이 아니면 날짜를 붙인다(`12/28 10:03까지`). "패널 연 뒤 새로 적용된 것"만 그리는 base/newly
   스냅샷 로직을 두지 말 것 — 새로고침하면 카드가 사라진다(경위는 HISTORY.md).
-- 완료/부족/대기는 **헤더 색 + 배지**(초록 ✓ 0원 완료 / 빨강 ⚠ 적용 필요 / 회색 대기).
+- 완료/부족/대기는 **헤더 색 + 배지**(초록 ✓ 0원 완료 / 빨강 ⚠ 적용 필요 / 주황 ⏰ 곧 만료·⚠ 주말권 종료 / 회색 대기 / 파랑 ℹ 안내 / 진한 빨강 ⛔ 사용 금지).
 - 0원 상태는 "N시간 N분 남음 · **HH:MM까지** 0원" 을 크게 표시.
   `incar_min` 은 재조회 전까지 고정이므로 PC 는 **목록을 조회한 시각**(`trackList` — 패널보다 먼저 조회된 목록이면
   `performance` 요청 기록에서 찾음)부터, 모바일은 값이 갱신된 시각(seenAt)부터 흐른 시간을 더해
@@ -378,14 +379,15 @@ pweb.kr 인데 지원 경로(PC `/discount/registration`, 모바일 `/discount/d
 ## 조사 방법 메모
 
 차량번호는 **2자리 이상**이면 검색된다. 입차 중인 차를 모를 땐 흔한 조합("23" 등)을
-넣으면 수십 대가 잡힌다. 그중 `dscnt_cnt > 0` 인 차를 선택하면 `dataSetDtl` 에
+넣으면 수십 대가 잡힌다. 목록에는 화면의 입차일(기본값은 어제) 이후 입차한 차만 나오므로, 더 전에 들어온 차는
+날짜를 앞당겨 조회한다. 그중 `dscnt_cnt > 0` 인 차를 선택하면 `dataSetDtl` 에
 적용된 할인이 들어와, **주차권을 적용해 보지 않고도** 표시 방식을 확인할 수 있다.
 
-## 문서·지식 관리 규칙 (project-knowledge 적용)
+## 문서·지식 관리 규칙 (docs-as-wiki 적용)
 
-이 프로젝트는 문서·공개 페이지 관리에 스킬 **project-knowledge** 를 계속 쓴다(2026-11-27 사용자 지시). 옛 이름
-md-housekeeping·records-pages·markdown-organizer·project-records 는 이 스킬을 가리킨다 — 과거 커밋·HISTORY 속
-이름은 그대로 둔다. 공통 문서 쓰기 규칙은 맨 끝 규칙 블록이고, 여기에는 이 프로젝트에서만 정한 조건·위치·명령·
+이 프로젝트는 문서·공개 페이지 관리에 스킬 **docs-as-wiki** 를 계속 쓴다(2026-11-27 사용자 지시).
+project-knowledge·md-housekeeping·records-pages·markdown-organizer·project-records 는 docs-as-wiki 스킬의 옛 이름이다 —
+과거 커밋·HISTORY 속 이름은 그대로 둔다. 공통 문서 쓰기 규칙은 맨 끝 규칙 블록이고, 여기에는 이 프로젝트에서만 정한 조건·위치·명령·
 완료 기준을 적는다. 스킬 전문을 복제하지 않는다.
 
 **언제 적용하나** — 세션을 시작할 때(규칙 블록 1번의 점검 명령), 세션마다 읽는 문서에 적을 때, 커밋할 때, 그리고
@@ -432,7 +434,7 @@ md-housekeeping·records-pages·markdown-organizer·project-records 는 이 스�
   버전 3곳 일치, 래퍼 `@version` 과 이 문서의 표기 일치, `EXIT_BUFFER`·`BASE_FREE` 값과 문서·설치 페이지 서술 일치, 로더 길이 서술, HANDOVER 머리말, 한글 이스케이프.
   커밋 전에 돌린다. 통과는 구조가 맞다는 뜻이지 내용이 맞다는 보증이 아니다 — 고친 문서는 전체를 읽는다.
 - `topics [분류]`·`links <파일>`·`backrefs <파일>`·`list` — 분류 조회, 정방향 연결, 계산된 역참조, 등록 목록.
-- 재작성·이관을 했으면 줄 손실 검증(project-knowledge 스킬에 든 `scripts/mdaudit.py verify --orig … --new …` — Claude
+- 재작성·이관을 했으면 줄 손실 검증(docs-as-wiki 스킬에 든 `scripts/mdaudit.py verify --orig … --new …` — Claude
   세션에서만 쓸 수 있는 스크립트)과 옛 경로 `grep` 0건.
 
 **언제 끝났다고 하나** — 바뀐 사실이 정본→관련 문서→공개 안내→`HANDOVER` 다음 행동까지 반영됐고, `check` 통과, 고친
@@ -442,8 +444,8 @@ md-housekeeping·records-pages·markdown-organizer·project-records 는 이 스�
 **커밋** — 문서만 고친 커밋은 `docs:` 접두어. 버전 규칙은 "공개 배포·버전 체계". 이 지침만으로 예약 작업·감시가 생기지
 않는다(세션 중의 절차다).
 
-<!-- project-knowledge 규칙 v2.1 시작: 이 블록은 고쳐 쓰지 않는다. 바꿀 때는 새 판으로 통째로 바꾼다 -->
-## 문서 쓰기 규칙 (project-knowledge 규칙 v2.1)
+<!-- docs-as-wiki 규칙 v2.1 시작: 이 블록은 고쳐 쓰지 않는다. 바꿀 때는 새 판으로 통째로 바꾼다 -->
+## 문서 쓰기 규칙 (docs-as-wiki 규칙 v2.1)
 세션마다 읽는 문서(이 지침, 지금 상태, 열린 항목)에는 지금 하는 일에 필요한 것만 둔다.
 지난 경과, 끝난 일의 상세, 특정 작업의 긴 절차는 보관 문서에 두고 여기에는 위치만 적는다.
 점검 명령: `python3 tools/pk_docs.py` (python3가 없으면 `py -3` 또는 `python`으로 같은 파일을 돌린다)
@@ -466,4 +468,4 @@ md-housekeeping·records-pages·markdown-organizer·project-records 는 이 스�
    정본과 영향을 받는 문서·웹 기록에 적고 한 줄로 알린다. 출처와 확인 범위를 붙이고, 직접 확인하지 않은 것을
    확인한 것처럼 쓰지 않는다. 답장·신청·결제처럼 바깥으로 나가는 후속 행동만 따로 지시를 받는다.
    「조회만」「고치지 마」라고 했거나 잘못 온 내용으로 보이면 적지 않는다.
-<!-- project-knowledge 규칙 v2.1 끝 -->
+<!-- docs-as-wiki 규칙 v2.1 끝 -->
