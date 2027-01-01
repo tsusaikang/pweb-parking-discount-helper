@@ -13,5 +13,16 @@
   "baseline": {
     "commit": "a878968",
     "date": "2026-12-01"
+  },
+  "structure": {
+    "gen": 1,
+    "state": "working",
+    "branch": "docs/wiki",
+    "from": "master",
+    "base": "3d2f0bb8fb4549e0739e33a5719e7b4b94321922",
+    "by": "Claude Opus 5.6, 2027-01-01",
+    "ok": "결정 카드에서 「지금」 선택, 2027-01-01",
+    "at": "2027-01-01T14:31:09+0000",
+    "next": ""
   }
 }
